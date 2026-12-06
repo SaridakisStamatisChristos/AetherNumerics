@@ -18,10 +18,32 @@ def register(kind,*methods):
         return fn
     return decorator
 
+# Public capability metadata describes actual methods, not a generic promise.
+_METHODS={
+    "sampled_quadrature": {"trapezoid":("numpy","sampled nodes","not applicable"),"simpson":("scipy.integrate.simpson","sampled nodes","not applicable")},
+    "quadrature":{"trapezoid":("reference","fixed nodes","panel count"),"simpson":("reference","fixed nodes","even panel count"),"gauss-legendre":("numpy.polynomial.legendre","weighted nodes","quadrature order"),"adaptive":("scipy.integrate.quad","function evaluations","backend subinterval limit")},
+    "interpolation":{m:(b,"queries and knots","query count") for m,b in {"linear":"numpy.interp","pchip":"scipy.interpolate.PchipInterpolator","cubic":"scipy.interpolate.CubicSpline","barycentric":"scipy.interpolate.BarycentricInterpolator"}.items()},
+    "approximation":{"chebyshev":("numpy.polynomial.Chebyshev.fit","training and query nodes","query count")},
+    "derivative":{m:("reference","stencil evaluations","fixed stencil") for m in ("central","forward","backward","second","richardson")},
+    "scalar_root":{m:("scipy.optimize.brentq" if m=="brent" else "reference","function evaluations" if m in ("brent","newton") else "brackets","backend iterations" if m=="brent" else "observed iterations") for m in ("bisection","brent","newton","safeguarded")},
+    "vector_root":{"hybr":("scipy.optimize.root","scaled residual evaluations","conservative backend call cap")},
+    "dense":{m:("scipy.linalg","terminal algebra diagnostics","preflight only") for m in ("solve","least-squares","lu","qr","cholesky","svd","eig","eigh")},
+    "sparse":{"sparse-direct":("scipy.sparse.linalg / scipy.linalg","terminal residual","preflight only"),"cg":("scipy.sparse.linalg.cg","original residual","observed iterations"),"gmres":("scipy.sparse.linalg.gmres","backend relative preconditioned residual","observed iterations")},
+    "ivp":{m:("reference" if m in ("euler","rk4") else "scipy.integrate.solve_ivp","accepted time steps","observed steps") for m in ("euler","rk4","rk45","dop853","radau","bdf")},
+    "poisson":{"finite-difference":("scipy.linalg / finite differences","grid solution","preflight only")},
+    "heat":{m:("reference / scipy.linalg","recorded time steps","observed steps") for m in ("ftcs","backward-euler")},
+    "stability":{m:("numpy / reference","amplification grid","preflight only") for m in ("euler","rk4","backward-euler")},
+}
+
 def method_descriptors():
-    return tuple({"kind":k,"id":m,"dtype":["float64","complex128"] if k=="dense" else ["float64"],
-                  "backend":"NumPy/SciPy + bounded reference adapters","portable":True}
-                 for k,m in sorted(REGISTRY))
+    records=[]
+    for k,m in sorted(REGISTRY):
+        backend,trace,budget=_METHODS[k][m]
+        records.append({"kind":k,"id":m,"dtype":["float64","complex128"] if k=="dense" else ["float64"],
+                        "backend":backend,"portable":True,"trace_contract":trace,"iteration_budget":budget,
+                        "cancellation":"cooperative at adapter checkpoints; native calls are not interruptible in-process",
+                        "required_extras":[],"options_schema":"typed problem inputs"})
+    return tuple(records)
 
 def capabilities():
     return {"version":importlib.metadata.version("aethernumerics"),"python":sys.version.split()[0],"platform":platform.platform(),"numpy":np.__version__,

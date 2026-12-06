@@ -19,9 +19,15 @@ def ivp(p,c):
     if sample is not None and (np.any(direction*np.diff(sample)<=0) or np.any(direction*(sample-a)<0) or np.any(direction*(b-sample)<0)):
         fail("sampling must be ordered within integration interval")
     c.check(memory=(n+1)*(c.budget.max_iterations+1)*16+(0 if sample is None else sample.size*(n+1)*16))
-    if a==b:return outcome({"times":[a],"states":[arr(y0)],"accepted_times":[a],"accepted_states":[arr(y0)],"events":[]},{"accepted_steps":0})
+    def stationary():
+        return outcome({"times":[a],"states":[arr(y0)],"accepted_times":[a],"accepted_states":[arr(y0)],"events":[]},
+                       {"accepted_steps":0,"sampling_kind":"initial_state","terminal_event":False},
+                       {"kind":"accepted_steps","observed":True,"completeness":"complete"},
+                       warnings=("Zero-duration interval: no event crossing observed.",) if q.events else ())
     if m in ("euler","rk4"):
         if q.events:fail("events require adaptive method","unsupported")
+        if q.jacobian is not None or q.jacobian_sparsity is not None:fail("Jacobian supported for stiff methods only")
+        if a==b:return stationary()
         time=a;y=y0.copy();times=[a];states=[y.copy()];k=0
         while direction*(b-time)>0:
             c.check(iterations=1)
@@ -82,6 +88,7 @@ def ivp(p,c):
         sp=np.asarray(q.jacobian_sparsity)
         if sp.shape!=(n,n):fail("Jacobian sparsity shape mismatch")
         options["jac_sparsity"]=sp
+    if a==b:return stationary()
     try:
         sol=solve_ivp(rhs,(a,b),y0,method=Budgeted,rtol=t.rtol,atol=t.atol if q.atol_vector is None else q.atol_vector,max_step=q.max_step,
                       events=events or None,dense_output=sample is not None,**options)
@@ -99,9 +106,17 @@ def ivp(p,c):
         sampling_kind="backend_dense_output"
     else:sample=sol.t;ss=sol.y.T;sampling_kind="accepted_steps"
     found=[{"event_index":j,"times":arr(et),"states":arr(ey)} for j,(et,ey) in enumerate(zip(sol.t_events or [],sol.y_events or []))]
+    # Report endpoint coincidences separately: no direction or root-localization
+    # evidence exists for an event omitted by SciPy after a terminal event.
+    endpoint_candidates=[]
+    if sol.status==1:
+        for j,event in enumerate(events):
+            if not any(t==sol.t[-1] for t in found[j]["times"]):
+                value=event(float(sol.t[-1]),sol.y[:,-1])
+                if value==0.:endpoint_candidates.append({"event_index":j,"time":float(sol.t[-1]),"event_value":0.,"direction_verified":False})
     return outcome({"times":arr(sample),"states":arr(ss),"accepted_times":arr(sol.t),"accepted_states":arr(sol.y.T),"events":found},
                    {"accepted_steps":len(sol.t)-1,"sampling_kind":sampling_kind,"nfev":sol.nfev,"njev":sol.njev,"nlu":sol.nlu,
-                    "terminal_event":sol.status==1,"backend_message":str(sol.message),"global_error_bound":False,
+                    "terminal_event":sol.status==1,"terminal_endpoint_coincidences":endpoint_candidates,"backend_message":str(sol.message),"global_error_bound":False,
                     "effective_atol":t.atol if q.atol_vector is None else list(q.atol_vector),"effective_rtol":t.rtol},
                    {"kind":"accepted_steps","observed":True,"completeness":"complete"},
                    termination="completed" if sol.success else "failed",acceptance="estimate_only" if sol.success else "rejected",

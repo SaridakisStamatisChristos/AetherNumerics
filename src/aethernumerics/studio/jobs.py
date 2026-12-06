@@ -109,6 +109,8 @@ class Jobs:
         with self.lock:
             if ident not in self.records:raise KeyError(ident)
             rec=dict(self.records[ident])
+            if ident in self.processes and rec["state"] not in ("running","cancelling"):
+                return {"id":ident,"state":"running","kind":rec["kind"],"problem_digest":rec["problem_digest"],"message":"finalizing verified worker artifacts"}
             if rec["state"]=="running":
                 f=self.scratch/ident/"progress.json"
                 if f.is_file() and not f.is_symlink() and f.stat().st_size<=1024:
