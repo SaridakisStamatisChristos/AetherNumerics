@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     env:
       AETHER_BROWSER_REQUIRED: '1'
       AETHER_ARTIFACTS: qualification-artifacts/browser

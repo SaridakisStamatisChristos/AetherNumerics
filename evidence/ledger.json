@@ -399,5 +399,12 @@
     "Original specification reference runs are not implementation tests.",
     "No release/tag/merge authorized or performed; Apache-2.0 proposal awaits owner approval.",
     "Native matrix requested only after integrated implementation and green scoped tests."
-  ]
+  ],
+  "qualification": {
+    "run": 47619638775,
+    "tested_commit": "4947b59ba8b4628b5c89d2bc914ed6235afbb8e2",
+    "state": "INCOMPLETE",
+    "observed_failure": "Ubuntu 26.04 runner unsupported by pinned Playwright 1.52.0 before browser tests",
+    "remaining": "Observe outstanding native jobs; rerun browser lane on Ubuntu 24.04 LTS; close all remaining acceptance requirements before v1.0."
+  }
 }
