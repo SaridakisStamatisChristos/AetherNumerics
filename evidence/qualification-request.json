@@ -1,7 +1,7 @@
 {
   "schema": "numerics.qualification/v1",
-  "reason": "F6 compatible numerical data-path optimization and binary snapshot qualification",
-  "scoped_predecessor": "e8c1846747a7c8050fd50a5d403b93aa2b65584f",
-  "scoped_run": 47640410195,
+  "reason": "F7 independent review repairs and compact storage qualification",
+  "predecessor": "dea2120a99851b867efbd44bb61462e628058439",
+  "scoped_review_run": 47644478872,
   "release": "UNVERIFIED"
 }

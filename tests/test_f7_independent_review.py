@@ -57,7 +57,8 @@ def test_adjacent_bracket_convergence_and_separate_residual_gate():
 def test_root_discontinuity_and_overflow_scale():
     p=root("bisection","1/x");p["inputs"]["bracket"]=[-1.,1.]
     r=solve(p);assert r.acceptance=="rejected"
-    p=root("bisection","1e308*x",tolerances={"residual_rtol":1e308})
+    p=root("bisection","a*x",tolerances={"residual_rtol":1e308})
+    p["inputs"]["function"]["parameters"]={"a":1e308}
     p["inputs"]["bracket"]=[-1.,1.]
     r=solve(p);assert r.acceptance=="residual_accepted"
     assert r.diagnostics["residual_tolerance_saturated"] and math.isfinite(r.diagnostics["residual_tolerance"])

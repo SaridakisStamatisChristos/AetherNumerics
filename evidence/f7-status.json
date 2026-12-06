@@ -1,0 +1,64 @@
+{
+  "schema": "numerics.f7/v1",
+  "baseline": "2d21d50e957333f2fbbf7823c3645278c10f833c",
+  "baseline_qualification": {
+    "scoped": 47640623026,
+    "paired": 47640622930,
+    "native": 47640622931,
+    "conclusion": "success"
+  },
+  "state": "FINAL_NATIVE_REQUESTED",
+  "requirements": [
+    {
+      "id": "F7.1",
+      "finding": "scale-aware scalar root acceptance",
+      "test": "test_root_scale_gate"
+    },
+    {
+      "id": "F7.2",
+      "finding": "adjacent bracket termination",
+      "test": "test_adjacent_bracket_convergence_and_separate_residual_gate"
+    },
+    {
+      "id": "F7.3",
+      "finding": "eigenvector conditioning",
+      "test": "test_ill_conditioned_eigenbasis_not_accepted"
+    },
+    {
+      "id": "F7.4",
+      "finding": "invalid project filename",
+      "test": "test_project_listing_isolated_files"
+    },
+    {
+      "id": "F7.5",
+      "finding": "unrelated adaptive warning",
+      "test": "test_adaptive_warnings_distinguished"
+    },
+    {
+      "id": "F7.6",
+      "finding": "duplicate midpoint evaluation",
+      "test": "test_safeguarded_reuses_rejected_midpoint"
+    },
+    {
+      "id": "F7.7",
+      "finding": "named budget limits",
+      "test": "test_budget_named_limit_and_unchanged_default"
+    },
+    {
+      "id": "F7.8",
+      "finding": "duplicate large arrays in persisted records",
+      "test": "test_compact_large_bundle_roundtrip_and_size; test_compact_tampering_and_exchange"
+    }
+  ],
+  "latest_existing_suite": {
+    "commit": "2fdb0d7740b2fa5e15429c59cb833148663103e4",
+    "run": 47644325509,
+    "passed": 156
+  },
+  "failure": {
+    "run": 47644478872,
+    "reason": "extreme literal exceeded existing AST constant limit",
+    "repair": "finite parameter instead; no grammar change"
+  },
+  "merge": "requires user approval"
+}
