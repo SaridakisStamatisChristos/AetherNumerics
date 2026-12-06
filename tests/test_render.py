@@ -24,3 +24,15 @@ def test_animation(tmp_path):
     assert len(list(root.glob("*.png")))==5
     assert m["records"][0]["source_index"]==0
     assert m["records"][-1]["source_index"]==len(r.outputs["brackets"])-1
+
+def test_partial_trajectory_publication(tmp_path):
+    from aethernumerics.render import render,animate,verify_frames,plot_series
+    p=template("O01").model_dump(mode="json",by_alias=True)
+    p["method"]["id"]="rk45";p["budget"]["max_iterations"]=2
+    r=solve(p);assert r.termination=="budget_exhausted"
+    data=plot_series(r,"trajectory")
+    assert data[0]["x"]==r.outputs["accepted_times"]
+    assert data[0]["field"]=="accepted_states"
+    render(r,{"width":640,"height":480},tmp_path/"partial.png")
+    dest=animate(r,tmp_path/"partial",frames=3,fps=3,width=640,height=480)
+    assert verify_frames(dest,r)["source_kind"]=="observed_accepted_steps"

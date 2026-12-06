@@ -13,3 +13,5 @@ Code repair:
 Tests in tests/test_af_acceptance_boundaries.py cover A2–A5, B2–B5, C1–C5, D1/D2/D4. Earlier tests remain required. First two code repair commits d4c546c and 3e3ac5f passed scoped runs 47630461165 and 47630532079. New tests and packaging require exact revision verification.
 
 Unverified: exhaustive cross-field JSON schema equivalence (not all numerical relations are expressible in portable JSON Schema), visual inspection of all frames and plot families, actual neighbor application consumers (neutral exchange only), full public third-party wheelhouse redistribution review. The handoff does not require claiming a native neighbor integration without evidence. G–L untouched.
+
+Publishing integrity and killed-worker recovery were strengthened in 95235eb1. Scoped CI 47631051793 on that exact revision: 114 passed, 1 browser deferred. Graphics and Apache-2.0 packaging were included. New partial-trajectory rendering and all-gallery scientific edit coverage require successor qualification.

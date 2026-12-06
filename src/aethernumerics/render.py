@@ -45,7 +45,7 @@ def _complex(v):
 def frame_sequence(result):
     o=result.outputs
     for field,kind in (("convergence_h","recorded_refinements"),("brackets","observed_brackets"),
-                       ("times","recorded_output_samples"),("magnitude","sampled_stability_rows"),
+                       ("times","recorded_output_samples"),("accepted_times","observed_accepted_steps"),("magnitude","sampled_stability_rows"),
                        ("queries","approximation_query_reveal"),("nodes","recorded_node_reveal"),
                        ("evaluations","observed_evaluations"),("residual_history","observed_residuals"),
                        ("history","observed_residuals")):
@@ -79,16 +79,16 @@ def plot_series(result,view):
         z=[series(o["nodes"],o["solution"],"solution","solution")]
         if isinstance(o.get("reference_values"),(list,tuple)):z.append(series(o["nodes"],o["reference_values"],"analytic reference","reference_values"))
         return z
-    if view in ("trajectory","phase") and "times" in o and "states" in o and "nodes" not in o:
-        v=np.asarray(o["states"])
+    if view in ("trajectory","phase") and ("times" in o or "accepted_times" in o) and "nodes" not in o:
+        t=o.get("times",o.get("accepted_times"));v=np.asarray(o.get("states",o.get("accepted_states")))
         if v.ndim!=2 or not v.size:raise ValueError("empty trajectory")
         if view=="phase":
             if v.shape[1]<2:raise ValueError("phase plot requires two states")
             return [series(v[:,0],v[:,1],"state 0 / state 1","states")]
-        z=[series(o["times"],v[:,j],"state "+str(j),"states") for j in range(v.shape[1])]
+        z=[series(t,v[:,j],"state "+str(j),"states" if "states" in o else "accepted_states") for j in range(v.shape[1])]
         if "reference_values" in o:
             ref=np.asarray(o["reference_values"])
-            if ref.shape==v.shape:z.extend(series(o["times"],ref[:,j],"reference "+str(j),"reference_values") for j in range(v.shape[1]))
+            if ref.shape==v.shape:z.extend(series(t,ref[:,j],"reference "+str(j),"reference_values") for j in range(v.shape[1]))
         return z
     if view=="steps" and len(o.get("accepted_times",[]))>1:
         t=o["accepted_times"];return [series(t[1:],np.abs(np.diff(t)),"actual accepted step sizes","accepted_times")]
@@ -173,7 +173,7 @@ def figure(result,spec=None):
             lo,hi=float(z.min()),float(z.max());pad=max((hi-lo)*.05,1e-12);ax.set_ylim(lo-pad,hi+pad)
             ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"solution"));ax.set_title(f"Recorded time {t[i]:.6g}",color=fg)
     elif "accepted_times" in o:
-        t=np.asarray(o["times"]);z=np.asarray(o["states"])
+        t=np.asarray(o.get("times",o["accepted_times"]));z=np.asarray(o.get("states",o.get("accepted_states")))
         i=len(t) if spec.frame is None else min(spec.frame+1,len(t))
         for j in range(z.shape[1] if z.ndim==2 else 0):
             ax.plot(t[:i],z[:i,j],label=f"state {j}")
@@ -205,7 +205,7 @@ def figure(result,spec=None):
         if ref is not None:ax.plot(o["nodes"],ref,"--",label="reference")
         _fixed_range(ax,o["nodes"],list(o["solution"])+(list(ref) if ref is not None else []))
         ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"solution"))
-    elif "nodes" in o and "values" in o:
+    elif o.get("nodes") and o.get("values"):
         x=np.asarray(o["nodes"]);y=np.asarray(o["values"]);i=len(x) if spec.frame is None else min(spec.frame+1,len(x))
         if r.trace.get("kind")=="function_evaluations":ax.scatter(x[:i],y[:i],s=12,color=accent,label="observed evaluations")
         else:
@@ -223,7 +223,7 @@ def figure(result,spec=None):
             ax.set_title(f"{r.method} · {np.count_nonzero(~valid)} nonpositive values omitted from log axis",color=fg)
         else:ax.plot(np.asarray(o.get("solution",[])),label="solution")
         ax.set_xlabel("observation index")
-    elif "evaluations" in o:
+    elif o.get("evaluations"):
         points=np.asarray(o["evaluations"]);i=len(points) if spec.frame is None else spec.frame+1
         ax.scatter(points[:i,0],points[:i,1],color=accent,label="observed evaluations");_fixed_range(ax,points[:,0],points[:,1])
         ax.axhline(0,color=fg,alpha=.5);ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"f"))

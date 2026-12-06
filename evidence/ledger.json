@@ -26,7 +26,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Cross-field invalid combinations and full generated-schema equivalence not exhaustively demonstrated"
+      "remaining": "Cross-field invalid combinations and full generated-schema equivalence not exhaustively demonstrated",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_A2_A4_registry_serialization_and_cancellation; test_schema_agreement; array and contract tests",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "A3": {
       "state": "PARTIAL",
@@ -39,7 +45,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Full grammar/path error audit and scalar/vector agreement across generated cases"
+      "remaining": "Full grammar/path error audit and scalar/vector agreement across generated cases",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_A3_scalar_vector_polynomial_oracle",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "A4": {
       "state": "PARTIAL",
@@ -52,7 +64,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Complete method metadata and cancellation parity across all method families"
+      "remaining": "Complete method metadata and cancellation parity across all method families",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_A2_A4_registry_serialization_and_cancellation",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "A5": {
       "state": "PARTIAL",
@@ -65,7 +83,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "All hash-change axes and zero-budget boundaries not individually reconciled"
+      "remaining": "All hash-change axes and zero-budget boundaries not individually reconciled",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_A5_identity_axes; persistence falsifiers",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "B1": {
       "state": "PARTIAL",
@@ -91,7 +115,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Explicit split/warning-limit and discontinuity falsifier evidence incomplete"
+      "remaining": "Explicit split/warning-limit and discontinuity falsifier evidence incomplete",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_B2_adaptive_split_and_warning",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "B3": {
       "state": "PARTIAL",
@@ -104,7 +134,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Natural spline endpoint and duplicate/near-duplicate cases require direct reconciliation"
+      "remaining": "Natural spline endpoint and duplicate/near-duplicate cases require direct reconciliation",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_B3_natural_cubic_and_B4_order",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "B4": {
       "state": "PARTIAL",
@@ -117,7 +153,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "One-sided exp order and all stencil bounds not independently reconciled"
+      "remaining": "One-sided exp order and all stencil bounds not independently reconciled",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_B3_natural_cubic_and_B4_order",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "B5": {
       "state": "PARTIAL",
@@ -130,7 +172,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Adjacent-float and all vector/domain/budget paths require direct evidence"
+      "remaining": "Adjacent-float and all vector/domain/budget paths require direct evidence",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_B5_extreme_bracket_and_partial_vector_trace",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "C1": {
       "state": "PARTIAL",
@@ -143,7 +191,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "20x20 scaled residual, complex multi-RHS, zero RHS cases not individually reconciled"
+      "remaining": "20x20 scaled residual, complex multi-RHS, zero RHS cases not individually reconciled",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_C1_20x20_and_complex_multi_rhs",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "C2": {
       "state": "PARTIAL",
@@ -156,7 +210,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Rectangular complex rank and repeated singular subspaces require direct evidence"
+      "remaining": "Rectangular complex rank and repeated singular subspaces require direct evidence",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_C2_C4_repeated_subspaces_and_eigen_scale",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "C3": {
       "state": "PARTIAL",
@@ -182,7 +242,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Repeated/non-normal/zero-scale and incorrect-Hermitian targeted evidence incomplete"
+      "remaining": "Repeated/non-normal/zero-scale and incorrect-Hermitian targeted evidence incomplete",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_C2_C4_repeated_subspaces_and_eigen_scale",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "C5": {
       "state": "PARTIAL",
@@ -195,7 +261,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "GMRES maxiter, empty rows and fill/memory guard falsifiers not individually reconciled"
+      "remaining": "GMRES maxiter, empty rows and fill/memory guard falsifiers not individually reconciled",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_C5_empty_row_memory_and_gmres_limit",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "D1": {
       "state": "PARTIAL",
@@ -208,7 +280,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Cancellation and zero-duration, malformed RHS targeted gates incomplete"
+      "remaining": "Cancellation and zero-duration, malformed RHS targeted gates incomplete",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_D1_D2_stationary_stiff_and_sampling",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "D2": {
       "state": "PARTIAL",
@@ -221,7 +299,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Full Jacobian/t_eval invalid shape and all stiff method checks incomplete"
+      "remaining": "Full Jacobian/t_eval invalid shape and all stiff method checks incomplete",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_D1_D2_stationary_stiff_and_sampling",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "D3": {
       "state": "PARTIAL",
@@ -247,7 +331,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Grid caps/explicit unsafe demonstration and boundary cases require direct reconciliation"
+      "remaining": "Grid caps/explicit unsafe demonstration and boundary cases require direct reconciliation",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_D4_unsafe_demo_is_not_verified",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "D5": {
       "state": "PARTIAL",
@@ -266,7 +356,7 @@
       "state": "PARTIAL",
       "title": "Scientific rendering and result tables",
       "acceptance_criteria": "Render all 22 examples (including rejected demonstration) to valid SVG/PNG; inspect plots for units, bounds, mask and actual trace identity. Verify line data equal stored result, log zeros annotated, matrix orientation correct; no missing font or CDN.",
-      "implementation": "render.py; studio/static/plots.js",
+      "implementation": "render.py; studio/static/plots.js; partial trajectory renderer using accepted-state traces",
       "test_mapping": "test_all_figures, test_frame_families, native browser screenshots",
       "evidence": {
         "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
@@ -286,7 +376,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Current native FFmpeg run and visual inspection pending"
+      "remaining": "Current native FFmpeg run and visual inspection pending",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_semantically_forged_publication",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "E3": {
       "state": "PARTIAL",
@@ -299,7 +395,13 @@
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Killed worker and all request/security/timeout paths not individually reconciled"
+      "remaining": "Killed worker and all request/security/timeout paths not individually reconciled",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_killed_worker_cannot_publish",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "E4": {
       "state": "PARTIAL",
@@ -318,14 +420,20 @@
       "state": "PARTIAL",
       "title": "Experiment gallery and publishing workflow",
       "acceptance_criteria": "Every gallery case validates and meets its expected status; edit parameter changes numerical data, export/import round-trip preserves hash and masks. At least one real still/contact sheet and video from clean install, browser and CLI parity. R02 expected rejection test.",
-      "implementation": "gallery.py; publishing.py; render.py",
+      "implementation": "gallery.py; publishing.py; render.py; all-gallery edited portable roundtrip checks",
       "test_mapping": "test_gallery, test_edit_reference, test_variant, test_publish_and_study, real video",
       "evidence": {
         "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "All individual edits and browser/CLI parity not exhaustively demonstrated"
+      "remaining": "All individual edits and browser/CLI parity not exhaustively demonstrated",
+      "closure_evidence": {
+        "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+        "scoped_run": 47631051793,
+        "tests": "test_all_gallery_portable_roundtrip",
+        "observed": "114 passed, 1 native browser deferred; individual new falsifiers passed; exact successor requalification required"
+      }
     },
     "F1": {
       "state": "PARTIAL",
@@ -370,14 +478,14 @@
       "state": "PARTIAL",
       "title": "Performance, dependency and provenance review",
       "acceptance_criteria": "Reproduce benchmark with raw records and correctness gate before timing; no unobserved target called achieved. Every distributed asset has license/provenance; missing mandatory dependency or incompatible license blocks. Report optional exclusions with rationale.",
-      "implementation": "benchmarks/run.py; scripts/constrained_smoke.py; scripts/dependency_audit.py; scripts/vulnerability_scan.py",
+      "implementation": "benchmarks/run.py; scripts/constrained_smoke.py; scripts/dependency_audit.py; scripts/vulnerability_scan.py; LICENSE; NOTICE; docs/DEPENDENCIES.md",
       "test_mapping": "raw timings, constrained smoke, distribution notice/asset inventory and advisory scan",
       "evidence": {
         "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
         "scoped_run": 47624466736,
         "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "Current measured targets, dependency compatibility, license review and owner approval pending"
+      "remaining": "Owner license authority resolved. Native exact-wheel notices and advisory evidence on successor; public bundled wheelhouse redistribution is excluded from current application release."
     },
     "F5": {
       "state": "PARTIAL",
@@ -492,15 +600,19 @@
     "Owner authorized license choice and graphical README; Apache-2.0 applied. No merge or release performed."
   ],
   "qualification": {
-    "state": "CLOSURE_REQUALIFICATION_PENDING",
+    "state": "FINAL_SCOPED_PENDING",
     "previous_native": {
       "commit": "ff2a1b9640606ec5c99dc7a414b7acd5a8a0bc79",
       "run": 47625636515,
       "passed": 7,
-      "total": 7,
-      "scoped_run": 47625636517
+      "total": 7
     },
-    "closure_predecessor": "fae94e1e57fd6ebc16810b515f8e4eb874bdfe21",
-    "remaining": "Reconcile exact current commit with native qualification and newly added targeted tests. No blanket promotion."
+    "latest_scoped": {
+      "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
+      "run": 47631051793,
+      "passed": 114,
+      "browser_deferred": 1
+    },
+    "remaining": "Exact successor qualification, all plot/animation visual inspections and per-criterion reconciliation."
   }
 }
