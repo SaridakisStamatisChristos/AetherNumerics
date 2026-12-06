@@ -18,3 +18,6 @@ __all__ += ["make_problem","render","compare","ExperimentPlan","load_bundle"]
 from .arrays import ArrayRef,load_project,read_array
 from .trusted import TrustedProblem,trusted_problem
 __all__ += ["ArrayRef","load_project","read_array","TrustedProblem","trusted_problem"]
+
+from .prepared import PreparedArrayProblem,prepare_arrays
+__all__ += ["PreparedArrayProblem","prepare_arrays"]

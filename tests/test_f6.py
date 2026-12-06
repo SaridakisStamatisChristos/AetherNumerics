@@ -35,3 +35,52 @@ def test_guard_equivalence_and_signed_zero():
         with pytest.raises(ValueError):check_json(value)
     r=solve(problem([0.,1.],[-0.,1.]))
     assert math.copysign(1,r.outputs["values"][0])==-1
+
+def test_binary_snapshot_is_immutable_and_preserves_every_digest(tmp_path):
+    from aethernumerics import prepare_arrays,load_bundle
+    x=np.linspace(0,1,100000);y=2*x+1;y[0]=-0.
+    p=problem(x.tolist(),y.tolist())
+    expected=solve(p)
+    snapshot=prepare_arrays(problem(x,y))
+    assert snapshot.buffer_bytes==1600000
+    assert snapshot.problem_digest==expected.problem_digest
+    assert snapshot.to_problem().digest()==expected.problem_digest
+    x[:]=99;y[:]=88
+    with pytest.raises(ValueError):snapshot.array("nodes").setflags(write=True)
+    view=snapshot.array("nodes");view.shape=(100,1000)
+    assert snapshot.array("nodes").shape==(100000,)
+    r=solve(snapshot)
+    assert r.scientific_digest()==expected.scientific_digest()
+    assert r.outputs==expected.outputs
+    assert load_bundle(r.export(tmp_path/"bundle")).scientific_digest()==expected.scientific_digest()
+    assert solve(snapshot,cancel=lambda:True).termination=="cancelled"
+    raw=r.model_dump(mode="json",by_alias=True)
+    raw["provenance"]["scientific_problem"]["inputs"]["values"][0]=0.
+    with pytest.raises(ValueError,match="provenance"):Result.model_validate(raw)
+    with pytest.raises(ValueError,match="byte mismatch"):snapshot._verify_provenance(raw["provenance"]["scientific_problem"])
+
+@pytest.mark.parametrize("kind,method",[
+    ("sampled_quadrature","simpson"),("interpolation","linear"),("interpolation","pchip"),
+    ("interpolation","cubic"),("interpolation","barycentric"),("approximation","chebyshev")])
+def test_prepared_method_family_parity(kind,method):
+    from aethernumerics import prepare_arrays
+    x=np.linspace(0,1,9);y=x*x
+    q=problem(x.tolist(),y.tolist());q["kind"]=kind;q["method"]["id"]=method
+    if kind!="sampled_quadrature":q["inputs"]["queries"]=[0.,.1,.7,1.]
+    a=solve(q);b=solve(prepare_arrays(q))
+    assert a.acceptance!="rejected"
+    assert a.scientific_digest()==b.scientific_digest()
+    assert a.outputs==b.outputs
+
+@pytest.mark.parametrize("v",[np.array([0,1]),np.array([0.,1.],dtype=np.float32),np.array([0.,np.inf]),np.ones((2,2)),np.ma.array([0.,1.],mask=[False,True])])
+def test_prepared_rejects_nonbinary64_or_invalid_array(v):
+    from aethernumerics import prepare_arrays
+    with pytest.raises(ValueError):prepare_arrays(problem(v,[0.,1.]))
+
+def test_prepared_strided_endian_and_budget():
+    from aethernumerics import prepare_arrays
+    x=np.arange(20,dtype=">f8")[::2];y=x*x
+    q=problem(x,y);q["budget"]["max_iterations"]=1
+    a=prepare_arrays(q)
+    assert a.array("nodes").tolist()==x.tolist()
+    assert solve(a).termination=="budget_exhausted"

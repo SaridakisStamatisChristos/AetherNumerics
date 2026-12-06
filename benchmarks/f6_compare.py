@@ -24,6 +24,12 @@ def worker():
     p={"id":"bench","kind":"sampled_quadrature","method":{"id":"trapezoid"},"inputs":{"nodes":x.tolist(),"values":y.tolist()},"budget":{"max_iterations":100000}}
     expected=np.diff(x)*(y[1:]/2+y[:-1]/2)
     prepared=validate(p)
+    try:
+        from aethernumerics import prepare_arrays
+    except ImportError:
+        binary=prepared
+    else:
+        binary=prepare_arrays(p)
     def run(q):
         start=time.perf_counter_ns();r=solve(q);seconds=(time.perf_counter_ns()-start)/1e9
         assert r.acceptance!="rejected" and abs(r.outputs["value"]-2)<1e-12
@@ -33,7 +39,7 @@ def worker():
     for line in sys.stdin:
         mode=line.strip()
         if mode=="quit":break
-        print(json.dumps(run(prepared if mode=="prepared" else p)),flush=True)
+        print(json.dumps(run(binary if mode=="binary" else prepared if mode=="prepared" else p)),flush=True)
 
 def main():
     parser=argparse.ArgumentParser()
@@ -47,7 +53,7 @@ def main():
     if a.baseline is None or a.out is None:parser.error("--baseline and --out are required")
     roots={"baseline":a.baseline.resolve(),"candidate":ROOT}
     children={}
-    results={mode:{k:[] for k in roots} for mode in ("raw","prepared")}
+    results={mode:{k:[] for k in roots} for mode in ("raw","prepared","binary")}
     try:
         for name,root in roots.items():
             env=os.environ.copy();env["PYTHONPATH"]=str(root/"src")
@@ -71,7 +77,7 @@ def main():
                            "target_met":med["candidate"]<.25,"raw_seconds":record}
         report={"baseline":BASE,"candidate":subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
                 "workload":{"nodes":100000,"values":"2*x+1","warmups":5,"samples":a.samples},"platform":platform.platform(),"python":sys.version,
-                "same_host":True,"hash_parity":"all timed and warmup results matched","summary":summary}
+                "binary_scope":"candidate prepared binary snapshot vs baseline validated Problem; both preparation costs excluded","same_host":True,"hash_parity":"all timed and warmup results matched","summary":summary}
         a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(json.dumps(report,indent=2))
     finally:
         for p in children.values():

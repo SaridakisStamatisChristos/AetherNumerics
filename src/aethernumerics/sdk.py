@@ -8,6 +8,7 @@ from datetime import datetime,timezone
 import numpy as np
 import scipy
 from .core import Problem,Result,Counter,Stop,check_json,Expression,Contract,_DERIVE_PROBLEM_DIGEST
+from .prepared import PreparedArrayProblem
 
 REGISTRY={}
 def register(kind,*methods):
@@ -51,13 +52,14 @@ def capabilities():
             "studio":all(importlib.util.find_spec(m) is not None for m in ("fastapi","uvicorn","matplotlib"))}
 
 def validate(problem,*,_counter=None,_structural=True):
-    p=Problem.model_validate(problem.model_dump(mode="json",by_alias=True) if isinstance(problem,Problem) else problem)
+    p=problem.to_problem() if type(problem) is PreparedArrayProblem else Problem.model_validate(problem.model_dump(mode="json",by_alias=True) if isinstance(problem,Problem) else problem)
     from .expressions import compile_expression
     def check(v):
         if isinstance(v,Expression):compile_expression(v,_counter)
         elif isinstance(v,Contract):
             for name in type(v).model_fields:check(getattr(v,name))
         elif isinstance(v,(tuple,list)):
+            if len(v)>=64 and all(type(x) is float for x in v):return
             for x in v:check(x)
     check(p.inputs)
     if (p.kind,p.method.id) not in REGISTRY: raise ValueError("unsupported method/kind")
@@ -70,7 +72,12 @@ def solve(problem,*,cancel=None,progress=None):
     started=datetime.now(timezone.utc).isoformat();run_id=uuid.uuid4().hex
     from .trusted import TrustedProblem
     trusted=isinstance(problem,TrustedProblem)
-    if trusted:
+    prepared=type(problem) is PreparedArrayProblem
+    if prepared:
+        p,arrays=problem._materialize()
+        c=Counter(p.budget,cancel,progress)
+        c.prepared_arrays=arrays
+    elif trusted:
         c=Counter(problem.problem.budget,cancel,progress)
         c.callbacks=problem.callbacks
         p=validate(problem.problem,_counter=c,_structural=False)
@@ -105,7 +112,7 @@ def solve(problem,*,cancel=None,progress=None):
     provenance["presentation_digest"]=p.presentation_digest()
     provenance["method_requested"]=p.method.id
     provenance["method_effective"]=data.get("diagnostics",{}).get("effective_algorithm",p.method.id)
-    return Result.model_validate({"problem_digest":"","run_id":run_id,"started_utc":started,"finished_utc":datetime.now(timezone.utc).isoformat(),"method":p.method.id,"resources":c.report(),"provenance":provenance,**data},context={_DERIVE_PROBLEM_DIGEST:True})
+    return Result.model_validate({"problem_digest":"","run_id":run_id,"started_utc":started,"finished_utc":datetime.now(timezone.utc).isoformat(),"method":p.method.id,"resources":c.report(),"provenance":provenance,**data},context={_DERIVE_PROBLEM_DIGEST:problem if prepared else True})
 
 from .methods import quadrature, approximation, differentiation, roots
 

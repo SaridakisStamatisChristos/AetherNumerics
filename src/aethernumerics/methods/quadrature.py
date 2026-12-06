@@ -5,7 +5,7 @@ from scipy import integrate
 from scipy.special import roots_legendre
 from ..sdk import register
 from ..core import Stop
-from .common import arr,fail,outcome,scalar_eval,ref_scalar
+from .common import arr,fail,outcome,scalar_eval,ref_scalar,array_input
 
 def fixed(x,y,method):
     dx=np.diff(x)
@@ -20,7 +20,7 @@ def fixed(x,y,method):
 def quadrature(p,c):
     q=p.inputs;m=p.method.id;sign=1.
     if p.kind=="sampled_quadrature":
-        x=np.asarray(q.nodes);y=np.asarray(q.values)
+        x=array_input(q,c,"nodes");y=array_input(q,c,"values")
         c.check(memory=x.size*40,iterations=x.size-1)
         contributions=fixed(x,y,m)
     else:

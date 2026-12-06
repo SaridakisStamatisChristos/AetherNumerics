@@ -308,8 +308,10 @@ class Result(Contract):
         if self.termination not in ("completed","converged") and self.acceptance not in ("rejected","candidate_only","not_applicable"):
             raise ValueError("unsuccessful termination cannot claim accepted evidence")
         if "scientific_problem" in self.provenance:
-            actual=hashlib.sha256(canonical(self.provenance["scientific_problem"])).hexdigest()
-            if isinstance(info.context,dict) and info.context.get(_DERIVE_PROBLEM_DIGEST) is True and self.problem_digest=="":
+            proof=info.context.get(_DERIVE_PROBLEM_DIGEST) if isinstance(info.context,dict) else None
+            from .prepared import PreparedArrayProblem
+            actual=proof._verify_provenance(self.provenance["scientific_problem"]) if type(proof) is PreparedArrayProblem else hashlib.sha256(canonical(self.provenance["scientific_problem"])).hexdigest()
+            if (proof is True or type(proof) is PreparedArrayProblem) and self.problem_digest=="":
                 # The SDK requests derivation, never bypasses the hash check.
                 object.__setattr__(self,"problem_digest",actual)
             elif actual!=self.problem_digest:

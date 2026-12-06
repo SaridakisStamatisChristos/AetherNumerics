@@ -2,6 +2,10 @@ import math
 import numpy as np
 from ..core import Stop
 
+def array_input(q,c,name):
+    cached=getattr(c,"prepared_arrays",None)
+    return cached[name] if cached is not None and name in cached else np.asarray(getattr(q,name))
+
 def finite(a):
     a=np.asarray(a)
     if not np.all(np.isfinite(a)):raise Stop("invalid_domain","nonfinite numerical output")

@@ -2,12 +2,12 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator,CubicSpline,BarycentricInterpolator
 from numpy.polynomial import Chebyshev
 from ..sdk import register
-from .common import arr,fail,outcome,infnorm
+from .common import arr,fail,outcome,infnorm,array_input
 
 @register("interpolation","linear","pchip","cubic","barycentric")
 def interpolate(p,c):
     q=p.inputs;m=p.method.id
-    x=np.asarray(q.nodes);y=np.asarray(q.values);z=np.asarray(q.queries)
+    x=array_input(q,c,"nodes");y=array_input(q,c,"values");z=array_input(q,c,"queries")
     c.check(memory=(len(x)+len(z))*48,iterations=len(z))
     if not q.extrapolate and (z.min()<x[0] or z.max()>x[-1]):fail("query outside interpolation support")
     span=x[-1]/2-x[0]/2
@@ -45,7 +45,7 @@ def interpolate(p,c):
 @register("approximation","chebyshev")
 def approximate(p,c):
     q=p.inputs
-    x=np.asarray(q.nodes);y=np.asarray(q.values);z=np.asarray(q.queries)
+    x=array_input(q,c,"nodes");y=array_input(q,c,"values");z=array_input(q,c,"queries")
     if q.degree>=len(x):fail("degree must be smaller than training count")
     if z.min()<x[0] or z.max()>x[-1]:fail("approximation query outside mapped domain")
     c.check(memory=(len(x)*(q.degree+1)+len(z))*16,iterations=len(z))
