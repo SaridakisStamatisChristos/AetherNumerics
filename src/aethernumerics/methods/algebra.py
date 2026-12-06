@@ -71,6 +71,9 @@ def dense(p,c):
     check_structure(A,q.structure,t)
     if m in ("solve","least-squares"):
         if q.rhs is None:fail("right-hand side required")
+        if isinstance(q.rhs[0],(tuple,list)) and any(len(row)!=len(q.rhs[0]) for row in q.rhs):fail("ragged RHS")
+        rhs_cols=len(q.rhs[0]) if isinstance(q.rhs[0],(tuple,list)) else 1
+        c.check(memory=(rows*cols+rows*rows+cols*cols+(rows+cols)*rhs_cols*4)*64)
         b=finite(rhs_input(q.rhs))
         if b.ndim not in (1,2) or b.shape[0]!=rows:fail("right-hand side shape mismatch")
         if m=="solve" and rows!=cols:fail("square matrix required")
@@ -90,8 +93,12 @@ def dense(p,c):
         r,metrics=backward_error(A,x,b)
         normal=A.conj().T@r
         nr=infnorm(normal);scale=float(linalg.norm(A,1))*max(infnorm(b),infnorm(A@x))
-        accepted=nr<=t.residual_atol+t.residual_rtol*scale
-        diag.update({"rank":int(rank),"rhs_metrics":metrics,"normal_residual_inf":nr,"minimum_norm":"SVD-based least squares"})
+        # Independently inspect nullspace projection (not a normal-equation solve).
+        _,sv,Vh=linalg.svd(A,full_matrices=True)
+        null=Vh[int(rank):,:]
+        projection=infnorm(null@x) if len(null) else 0.
+        accepted=nr<=t.residual_atol+t.residual_rtol*scale and projection<=t.residual_atol+t.residual_rtol*infnorm(x)
+        diag.update({"rank":int(rank),"rhs_metrics":metrics,"normal_residual_inf":nr,"nullspace_projection_inf":projection,"minimum_norm":"SVD-based least squares"})
         return outcome({"matrix":arr(A),"rhs":arr(b),"solution":arr(x),"residual":arr(r)},diag,
                        acceptance="residual_accepted" if accepted else "rejected")
     if m=="lu":
@@ -122,7 +129,7 @@ def dense(p,c):
         for val,v in zip(vals,V.T):
             vn=float(linalg.norm(v));num=float(linalg.norm(A@v-val*v));den=(an+abs(val))*vn
             errors.append(num/den if den else (0. if num==0 else None))
-        diag={"eigenpair_residuals":errors,"unique_vectors_claimed":False}
+        diag={"eigenpair_residuals":errors,"unique_vectors_claimed":False,"nonnormality_frobenius":float(linalg.norm(A.conj().T@A-A@A.conj().T)) if m=="eig" else 0.}
         if m=="eigh":diag["orthogonality_error"]=relative_error(V.conj().T@V-np.eye(cols),np.eye(cols))
         accepted=all(e is not None and e<=t.residual_atol+t.residual_rtol for e in errors) and diag.get("orthogonality_error",0.)<=t.residual_atol+t.residual_rtol
         return outcome({"matrix":arr(A),"eigenvalues":arr(vals),"eigenvectors":arr(V)},diag,

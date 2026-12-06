@@ -3,6 +3,8 @@ import importlib.metadata
 import importlib.util
 import platform
 import sys
+import uuid
+from datetime import datetime,timezone
 import numpy as np
 import scipy
 from .core import Problem,Result,Counter,Stop,canonical,Expression,Contract
@@ -40,6 +42,7 @@ def validate(problem,*,_counter=None):
     return p
 
 def solve(problem,*,cancel=None,progress=None):
+    started=datetime.now(timezone.utc).isoformat();run_id=uuid.uuid4().hex
     from .trusted import TrustedProblem
     trusted=isinstance(problem,TrustedProblem)
     if trusted:
@@ -67,7 +70,7 @@ def solve(problem,*,cancel=None,progress=None):
     if p.kind=="dense" and any(hasattr(v,"re") for row in p.inputs.matrix for v in row):provenance["dtype"]="complex128"
     provenance["method_requested"]=p.method.id
     provenance["method_effective"]=data.get("diagnostics",{}).get("effective_algorithm",p.method.id)
-    return Result(problem_digest=p.digest(),method=p.method.id,resources=c.report(),provenance=provenance,**data)
+    return Result(problem_digest=p.digest(),run_id=run_id,started_utc=started,finished_utc=datetime.now(timezone.utc).isoformat(),method=p.method.id,resources=c.report(),provenance=provenance,**data)
 
 from .methods import quadrature, approximation, differentiation, roots
 

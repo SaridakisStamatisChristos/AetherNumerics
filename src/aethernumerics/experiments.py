@@ -9,6 +9,7 @@ import tempfile
 import uuid
 import numpy as np
 import scipy
+import importlib.metadata
 from pydantic import Field,StrictInt,model_validator
 from .core import Contract,Problem,Real,canonical
 from .sdk import solve
@@ -32,6 +33,8 @@ class ExperimentPlan(Contract):
     reference: Real | None = None
     output: str = "value"
     norm: Literal["absolute","linf","l2-discrete"] = "absolute"
+    reference_metric: Literal["continuum","semidiscrete"] = "continuum"
+    coupled_step_mu: Annotated[Real,Field(gt=0,le=.5)] | None = None
     slope_window: tuple[StrictInt,StrictInt] = (0,3)
     refinement: Literal["level","inverse_level"] = "inverse_level"
     max_jobs: Annotated[StrictInt,Field(ge=3,le=64)] = 32
@@ -41,8 +44,12 @@ class ExperimentPlan(Contract):
         if not 1<=len(axes)<=2 or len({a.parameter for a in axes})!=len(axes):raise ValueError("one or two distinct axes required")
         if math.prod(len(a.levels) for a in axes)>self.max_jobs:raise ValueError("experiment job budget exceeded")
         for a in axes:
-            if a.parameter not in type(self.base.inputs).model_fields or type(getattr(self.base.inputs,a.parameter)) not in (float,int):
-                raise ValueError("variation parameter must be a scalar numerical input")
+            target,key=(self.base.tolerances,a.parameter.split(".",1)[1]) if a.parameter.startswith("tolerances.") else (self.base.inputs,a.parameter)
+            if key not in type(target).model_fields or type(getattr(target,key)) not in (float,int):
+                raise ValueError("variation parameter must be a scalar numerical input or tolerance")
+        if self.reference_metric=="semidiscrete" and self.base.kind!="heat":raise ValueError("semidiscrete reference is a heat-specific contract")
+        if self.coupled_step_mu is not None and (self.base.kind!="heat" or len(axes)!=1 or axes[0].parameter!="panels"):
+            raise ValueError("coupled step refinement requires a heat panels axis")
         if len(axes)==1:
             start,end=self.slope_window
             if not 0<=start<end<=len(axes[0].levels) or end-start<3:raise ValueError("slope window requires three declared levels")
@@ -69,10 +76,20 @@ def write_atomic(path,data):
     try:tmp.replace(path)
     finally:tmp.unlink(missing_ok=True)
 
+def child_problem(p,levels):
+    raw=p.base.model_dump(mode="json",by_alias=True)
+    for axis,value in zip(p.resolved_axes(),levels):
+        group,key=("tolerances",axis.parameter.split(".",1)[1]) if axis.parameter.startswith("tolerances.") else ("inputs",axis.parameter)
+        existing=raw[group][key]
+        raw[group][key]=int(value) if type(existing) is int and value.is_integer() else value
+    if p.coupled_step_mu is not None:
+        q=raw["inputs"];q["step"]=p.coupled_step_mu*(q["length"]/q["panels"])**2/q["diffusivity"]
+    return Problem.model_validate(raw)
+
 def compare(plan,*,out=None,resume=False,cancel=None,progress=None):
     p=ExperimentPlan.model_validate(plan)
     axes=p.resolved_axes();rows=[];h=[]
-    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__}}
+    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":2}}
     identity=hashlib.sha256(canonical(contract)).hexdigest()
     root=None
     if out is not None:
@@ -84,17 +101,12 @@ def compare(plan,*,out=None,resume=False,cancel=None,progress=None):
             root.mkdir(parents=True)
             write_atomic(root/"plan.json",contract)
     for combination in product(*(a.levels for a in axes)):
-        if cancel and cancel():
-            rows.append({"levels":list(combination),"error":None,"failure":"cancelled"})
-            continue
-        raw=p.base.model_dump(mode="json",by_alias=True)
-        for axis,value in zip(axes,combination):
-            existing=raw["inputs"][axis.parameter]
-            raw["inputs"][axis.parameter]=int(value) if type(existing) is int and value.is_integer() else value
         key=hashlib.sha256(canonical({"identity":identity,"levels":list(combination)})).hexdigest()
         row={"key":key,"levels":list(combination),"level":combination[0],"error":None}
+        if cancel and cancel():
+            rows.append(row|{"failure":"cancelled"});continue
         try:
-            child=Problem.model_validate(raw);r=None
+            child=child_problem(p,combination);r=None
             target=root/key if root is not None else None
             if target is not None and target.exists():
                 try:
@@ -111,13 +123,15 @@ def compare(plan,*,out=None,resume=False,cancel=None,progress=None):
                     v=r.outputs.get(p.output)
                     if type(v) in (float,int):row["error"]=abs(v-p.reference)
                 else:
-                    err=r.outputs.get("reference_error")
+                    err=r.outputs.get("semidiscrete_error" if p.reference_metric=="semidiscrete" else "reference_error")
                     if err is not None and r.diagnostics.get("reference_status")=="compared":
                         a=np.asarray(err,dtype=float)
                         if p.norm=="absolute" and a.ndim==0:row["error"]=float(abs(a))
                         elif p.norm=="linf":row["error"]=float(np.max(abs(a)))
-                        elif p.norm=="l2-discrete" and a.ndim==1 and "grid_spacing" in r.diagnostics:
-                            row["error"]=float(np.sqrt(r.diagnostics["grid_spacing"]*np.sum(a*a)))
+                        elif p.norm=="l2-discrete" and a.ndim in (1,2) and "grid_spacing" in r.diagnostics:
+                            # For heat, use final-time spatial norm, not a mixed time/space norm.
+                            v=a[-1] if a.ndim==2 else a
+                            row["error"]=float(np.sqrt(r.diagnostics["grid_spacing"]*np.sum(v*v)))
             row["result"]=r.model_dump(mode="json",by_alias=True)
             if row["error"] is None:row["failure"]="numerical rejection or unavailable compatible reference"
         except (ValueError,OSError) as exc:row["failure"]=str(exc)
@@ -133,7 +147,7 @@ def compare(plan,*,out=None,resume=False,cancel=None,progress=None):
             slope=float(np.polyfit(np.log(hh),np.log(win),1)[0])
     result={"schema":"numerics.experiment.result/v1","identity":identity,"axes":[a.model_dump(mode="json") for a in axes],
             "rows":rows,"h":h,"observed_orders":orders,"slope":slope,"slope_window":window,"reference":p.reference,
-            "norm":p.norm,"grid_policy":"analytic reference at each declared native grid" if p.reference is None else "scalar reference",
+            "norm":p.norm,"reference_metric":p.reference_metric,"coupled_step_mu":p.coupled_step_mu,"grid_policy":"analytic reference at each declared native grid" if p.reference is None else "scalar reference",
             "failure_count":sum(e is None for e in errors)}
     if root is not None:write_atomic(root/"experiment.json",result)
     return result
@@ -143,7 +157,7 @@ def verify_study(root,plan):
     """Validate identities and child manifests before publishing a completed study."""
     import json
     root=Path(root);p=ExperimentPlan.model_validate(plan)
-    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__}}
+    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":2}}
     if (root/"plan.json").read_bytes()!=canonical(contract):raise ValueError("study plan mismatch")
     identity=hashlib.sha256(canonical(contract)).hexdigest()
     f=root/"experiment.json"
@@ -157,11 +171,7 @@ def verify_study(root,plan):
         if "result" in row:
             result=load_bundle(root/key)
             if result.model_dump(mode="json",by_alias=True)!=row["result"]:raise ValueError("study child result mismatch")
-            raw=p.base.model_dump(mode="json",by_alias=True)
-            for axis,value in zip(p.resolved_axes(),levels):
-                existing=raw["inputs"][axis.parameter]
-                raw["inputs"][axis.parameter]=int(value) if type(existing) is int and value.is_integer() else value
-            if result.problem_digest!=Problem.model_validate(raw).digest():raise ValueError("study child problem mismatch")
+            if result.problem_digest!=child_problem(p,levels).digest():raise ValueError("study child problem mismatch")
         elif "failure" not in row:raise ValueError("missing study result or failure")
     if study["failure_count"]!=sum(row["error"] is None for row in study["rows"]):raise ValueError("study failure count mismatch")
     return study

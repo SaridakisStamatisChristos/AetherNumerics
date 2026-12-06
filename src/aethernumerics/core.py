@@ -113,6 +113,7 @@ class VectorRoot(Contract):
     functions: tuple[Expression,...]
     initial: Vector
     scales: Vector | None = None
+    variable_scales: Vector | None = None
 
 class ComplexValue(Contract):
     re: Real
@@ -233,6 +234,8 @@ class Problem(Contract):
             raise ValueError("input kind mismatch")
         canonical(self.model_dump(mode="json",by_alias=True))
         return self
+    def presentation_digest(self):
+        return hashlib.sha256(canonical({"id":self.id,"revision":self.revision,"title":self.title,"render":self.render})).hexdigest()
     def digest(self):
         data=self.model_dump(mode="json",by_alias=True,exclude={"title","render","id","revision"})
         return hashlib.sha256(canonical(data)).hexdigest()
@@ -243,6 +246,9 @@ def canonical(data):
 class Result(Contract):
     schema_: Literal["numerics.result/v1"] = Field("numerics.result/v1",alias="schema")
     problem_digest: StrictStr
+    run_id: StrictStr | None = None
+    started_utc: StrictStr | None = None
+    finished_utc: StrictStr | None = None
     method: StrictStr
     termination: Literal["completed","converged","max_iterations","budget_exhausted","invalid_domain","singular","breakdown","unsupported","cancelled","failed"]
     acceptance: Literal["verified_against_reference","residual_accepted","estimate_only","candidate_only","rejected","not_applicable"]
@@ -252,6 +258,7 @@ class Result(Contract):
     resources: dict = Field(default_factory=dict)
     provenance: dict = Field(default_factory=dict)
     warnings: tuple[str,...] = ()
+    limitations: tuple[str,...] = ()
     @model_validator(mode="after")
     def validate_result(self):
         if self.termination not in ("completed","converged") and self.acceptance not in ("rejected","candidate_only","not_applicable"):
@@ -259,7 +266,7 @@ class Result(Contract):
         canonical(self.model_dump(mode="json",by_alias=True))
         return self
     def scientific_digest(self):
-        return hashlib.sha256(canonical(self.model_dump(mode="json",by_alias=True,exclude={"resources"}))).hexdigest()
+        return hashlib.sha256(canonical(self.model_dump(mode="json",by_alias=True,exclude={"resources","run_id","started_utc","finished_utc"}))).hexdigest()
     def export(self,path):
         from .storage import export_bundle
         return export_bundle(self,path)
@@ -278,6 +285,7 @@ class Counter:
         self.start=time.monotonic()
         self.evaluations=0
         self.iterations=0
+        self.peak_estimated_bytes=0
     def check(self, evaluations=0, iterations=0, memory=0):
         if self.cancel and self.cancel():
             raise Stop("cancelled","cancel requested")
@@ -285,10 +293,11 @@ class Counter:
             self.evaluations+evaluations>self.budget.max_evaluations or
             self.iterations+iterations>self.budget.max_iterations or memory>self.budget.max_memory_bytes):
             raise Stop("budget_exhausted","resource budget exceeded")
+        self.peak_estimated_bytes=max(self.peak_estimated_bytes,memory)
         self.evaluations+=evaluations
         self.iterations+=iterations
         if self.progress:
             self.progress(self.report())
     def report(self):
         return {"evaluations":self.evaluations,"iterations":self.iterations,"wall_seconds":time.monotonic()-self.start,
-                "memory_limit":"preflight estimate only"}
+                "memory_limit":"preflight estimate only","peak_estimated_bytes":self.peak_estimated_bytes}

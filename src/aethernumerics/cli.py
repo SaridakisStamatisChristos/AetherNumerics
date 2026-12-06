@@ -40,6 +40,7 @@ def main(argv=None):
     exp=sub.add_parser("export");exp.add_argument("bundle");exp.add_argument("--format",choices=["csv","json","npz"],required=True);exp.add_argument("--out",required=True)
     exc=sub.add_parser("exchange");exc.add_argument("action",choices=["pack","verify"]);exc.add_argument("bundle");exc.add_argument("--out")
     serve=sub.add_parser("serve");serve.add_argument("--workspace",default="workspace");serve.add_argument("--port",type=int,default=8777)
+    lab=sub.add_parser("lab");lab.add_argument("kind",choices=["runge","conditioning","derivative-floor","heat-temporal","heat-spatial"]);lab.add_argument("--out",required=True)
     sch=sub.add_parser("schema");sch.add_argument("kind",choices=["problem","result","experiment"]);sch.add_argument("--out")
     a=parser.parse_args(argv)
     try:
@@ -64,6 +65,10 @@ def main(argv=None):
             from .studio.app import create_app
             uvicorn.run(create_app(a.workspace,a.port),host="127.0.0.1",port=a.port,access_log=False)
             return 0
+        if a.command=="lab":
+            from .laboratories import runge_study,conditioning_study,derivative_study,heat_refinement
+            r={"runge":runge_study,"conditioning":conditioning_study,"derivative-floor":derivative_study,"heat-temporal":lambda:heat_refinement("temporal"),"heat-spatial":lambda:heat_refinement("spatial")}[a.kind]()
+            write_new(a.out,canonical(r));return 0
         if a.command=="compare":
             plan=ExperimentPlan.model_validate_json(Path(a.plan).read_bytes())
             r=compare(plan,out=a.out,resume=a.resume);output(r);return 3 if r["failure_count"] else 0

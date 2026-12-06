@@ -39,12 +39,11 @@ def heat(p,c):
     boundary_adjustment=max(abs(u[0]),abs(u[-1]));u[0]=u[-1]=0.
     mu=q.diffusivity*min(q.step,q.final_time)/h**2
     if m=="ftcs" and q.guarded and mu>.5:fail("FTCS stability guard: mu > 0.5")
-    time=0.;times=[time];states=[u.copy()];mus=[];residuals=[];cache={}
+    time=0.;times=[time];states=[u.copy()];mus=[];residuals=[];cache={};k=0
     while time<q.final_time:
         c.check(iterations=1)
-        dt=min(q.step,q.final_time-time);nxt=time+dt
+        k+=1;nxt=min(q.final_time,k*q.step);dt=nxt-time
         if nxt==time:fail("unrepresentable time step","breakdown")
-        if q.final_time-time<=q.step:nxt=q.final_time;dt=nxt-time
         a=q.diffusivity*dt/h**2
         if m=="ftcs":
             z=u[1:-1]+a*(u[:-2]-2*u[1:-1]+u[2:])
@@ -56,6 +55,6 @@ def heat(p,c):
         u=finite(np.r_[0.,z,0.]);time=nxt;times.append(time);states.append(u.copy());mus.append(a);residuals.append(infnorm(r))
     return outcome({"nodes":arr(x),"times":times,"states":arr(states),"solution":arr(u),"mu_history":mus,"residual_history":residuals},
                    {"grid_spacing":h,"maximum_mu":max(mus,default=0.),"guarded":q.guarded,"boundary":"homogeneous Dirichlet",
-                    "stability_claim":"linear test equation only","discrete_residual_inf":max(residuals,default=0.),"boundary_roundoff_adjustment":boundary_adjustment},
+                    "stability_claim":"linear test equation only","discrete_residual_inf":max(residuals,default=0.),"boundary_roundoff_adjustment":boundary_adjustment,"unstable_demonstration":m=="ftcs" and mu>.5},
                    {"kind":"accepted_time_steps","observed":True,"completeness":"complete"},
-                   warnings=("Unguarded unstable demonstration; not a qualified solution.",) if m=="ftcs" and mu>.5 else ())
+                   acceptance="candidate_only",warnings=("Unguarded unstable demonstration; not a qualified solution.",) if m=="ftcs" and mu>.5 else ())

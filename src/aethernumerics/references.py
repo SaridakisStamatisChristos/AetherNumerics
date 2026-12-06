@@ -60,7 +60,12 @@ def attach_reference(p,data):
             lam=4*q["panels"]**2*math.sin(math.pi/(2*q["panels"]))**2
             semi=np.exp(-q["diffusivity"]*lam*t[:,None])*np.sin(math.pi*x[None,:])
             diag["semidiscrete_error_inf"]=float(np.max(np.abs(np.asarray(value)-semi)))
-        elif id=="D02":value=out["solution"];expected=np.sin(math.pi*np.asarray(out["nodes"]));formula="sin(pi*x)"
+            out["semidiscrete_reference"]=semi.tolist();out["semidiscrete_error"]=(np.asarray(value)-semi).tolist()
+        elif id=="D02":
+            value=out["solution"];expected=np.sin(math.pi*np.asarray(out["nodes"]));formula="sin(pi*x)"
+            lam=4*q["panels"]**2*math.sin(math.pi/(2*q["panels"]))**2
+            discrete=math.pi**2/lam*expected
+            out["discrete_reference"]=discrete.tolist();diag["discrete_reference_error_inf"]=float(np.max(abs(np.asarray(value)-discrete)))
         else:return data
         value=np.asarray(value,dtype=float);expected=np.asarray(expected,dtype=float)
         if value.shape!=expected.shape or not value.size:raise ValueError("reference shape mismatch")
@@ -69,8 +74,10 @@ def attach_reference(p,data):
         diag.update({"reference_status":"compared","reference_formula":formula,"reference_error_inf":float(np.max(abs(error))),
                      "reference_tolerance":p.tolerances.atol+p.tolerances.rtol*float(np.max(abs(expected)))})
         out["reference_values"]=expected.tolist();out["reference_error"]=error.tolist()
+        if id in ("P01","P03"):diag["off_grid_reference_error"]=diag["reference_error_inf"]
+        if id=="D02":diag["continuum_error"]=diag["reference_error_inf"]
         # Comparison is independent evidence, but failing approximation tolerance is not automatically a solver failure.
-        if diag["reference_error_inf"]<=diag["reference_tolerance"]:
+        if diag["reference_error_inf"]<=diag["reference_tolerance"] and not diag.get("unstable_demonstration",False):
             data["acceptance"]="verified_against_reference"
     except (ValueError,TypeError,KeyError,ArithmeticError) as exc:diag["reference_status"]="unavailable: "+str(exc)
     return data

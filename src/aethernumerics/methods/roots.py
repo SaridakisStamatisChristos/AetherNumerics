@@ -22,10 +22,11 @@ def scalar_root(p,c):
         history.append([float(x),v]);return v
     def result(x,converged,why):
         residual=abs(f(x))
+        # Scalar reference scale is deliberately 0 for F(x)=0; absolute residual gate.
         accepted=converged and residual<=t.residual_atol
         return outcome({"root":float(x),"evaluations":history,"brackets":brackets},
-                       {"residual":residual,"residual_tolerance":t.residual_atol,"reason":why,"continuity_assumption":list(q.assumptions)},
-                       {"kind":"observed_brackets" if m=="bisection" else "function_evaluations","observed":True,"completeness":"complete"},
+                       {"residual":residual,"residual_tolerance":t.residual_atol,"reason":why,"continuity_assumption":list(q.assumptions),"bracket_width":float(b-a) if m in ("bisection","safeguarded") and q.bracket else None},
+                       {"kind":"observed_brackets" if m in ("bisection","safeguarded") else "function_evaluations","observed":True,"completeness":"complete"},
                        termination="converged" if converged else "max_iterations",acceptance="residual_accepted" if accepted else "rejected")
     if m in ("bisection","brent","safeguarded"):
         if q.bracket is None:fail("bracket required")
@@ -39,6 +40,7 @@ def scalar_root(p,c):
             effective=max(t.x_rtol,4*np.finfo(float).eps)
             r=root_scalar(f,bracket=(a,b),method="brentq",xtol=t.x_atol or np.nextafter(0.,1.),
                           rtol=effective,maxiter=c.budget.max_iterations)
+            c.check(iterations=int(r.iterations))
             data=result(r.root,r.converged,r.flag)
             data["diagnostics"]["effective_x_rtol"]=effective
             if effective!=t.x_rtol:data["warnings"]=("Brent relative tolerance raised to backend floor",)
@@ -91,16 +93,18 @@ def vector_root(p,c):
     if scales.shape!=(n,) or np.any(scales<=0):fail("positive residual scales required")
     funcs=[compile_expression(s,c) for s in q.functions]
     if any(len(s.variables)!=n for s in q.functions):fail("function arity mismatch")
+    xscales=np.ones(n) if q.variable_scales is None else np.asarray(q.variable_scales)
+    if xscales.shape!=(n,) or np.any(xscales<=0):fail("positive variable scales required")
     history=[]
     def raw(x):return np.array([f(*x) for f in funcs])
     def fun(x):
         r=raw(x)/scales
         history.append(infnorm(r));return r
     c.check(memory=n*n*32)
-    r=root(fun,q.initial,method="hybr",options={"maxfev":c.budget.max_evaluations,"xtol":max(p.tolerances.x_rtol,np.finfo(float).eps)})
+    r=root(fun,q.initial,method="hybr",options={"maxfev":c.budget.max_evaluations,"xtol":max(p.tolerances.x_rtol,np.finfo(float).eps),"diag":1/xscales})
     residual=raw(r.x);rn=infnorm(residual/scales)
     return outcome({"root":arr(r.x),"residual":arr(residual),"residual_history":history},
-                   {"scaled_residual":rn,"backend_message":str(r.message)},
+                   {"scaled_residual":rn,"residual_scales":arr(scales),"variable_scales":arr(xscales),"backend_message":str(r.message),"backend_function_calls":int(r.nfev),"iteration_count":"not exposed by hybr"},
                    {"kind":"scaled_function_evaluation_residual","observed":True,"completeness":"complete"},
                    termination="converged" if r.success else "failed",
                    acceptance="residual_accepted" if r.success and rn<=p.tolerances.residual_atol else "rejected")
