@@ -3,7 +3,7 @@ import warnings
 import numpy as np
 from scipy import sparse
 from scipy.sparse import linalg as sla
-from scipy.linalg import cholesky,LinAlgError
+from scipy.linalg import cholesky,LinAlgError,solve_banded
 from ..sdk import register
 from .common import arr,fail,outcome,infnorm,finite
 
@@ -44,12 +44,27 @@ def sparse_solve(p,c):
             c.check(memory=n*n*24)
             try:cholesky(A.toarray())
             except LinAlgError:fail("CG matrix is not SPD")
+    effective=m
     if m=="sparse-direct":
-        # Conservative dense upper-bound preflight for possible sparse fill.
-        c.check(memory=n*n*24)
+        coo=A.tocoo()
+        band=int(np.max(abs(coo.row-coo.col))) if A.nnz else 0
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            x=sla.spsolve(A,b)
+            try:
+                if band<=1:
+                    # Tridiagonal LAPACK storage has bounded linear work space.
+                    c.check(memory=n*128)
+                    ab=np.zeros((3,n))
+                    ab[1]=A.diagonal()
+                    ab[0,1:]=A.diagonal(1)
+                    ab[2,:-1]=A.diagonal(-1)
+                    x=solve_banded((1,1),ab,b)
+                    effective="tridiagonal-banded-direct"
+                else:
+                    # Conservative upper bound for generic sparse fill.
+                    c.check(memory=n*n*24)
+                    x=sla.spsolve(A,b)
+            except LinAlgError:fail("singular sparse system","singular")
         if caught or not np.all(np.isfinite(x)):fail("sparse singularity or backend warning","singular")
         info=0
     elif m=="cg":
@@ -72,7 +87,7 @@ def sparse_solve(p,c):
     kind="original_residual_inf" if m=="cg" else "backend_relative_preconditioned_residual" if m=="gmres" else "none"
     return outcome({"solution":arr(x),"residual":arr(r),"rhs":arr(b),"history":history,
                     "csr":{"shape":list(A.shape),"rowptr":arr(A.indptr),"indices":arr(A.indices),"data":arr(A.data)}},
-                   {"residual_inf":rn,"threshold":threshold,"backward_error":eta,"backend_info":int(info),
+                   {"residual_inf":rn,"threshold":threshold,"backward_error":eta,"backend_info":int(info),"effective_algorithm":effective,
                     "preconditioner":"none","nnz":int(A.nnz),"spd_evidence":"bounded Cholesky" if m=="cg" and n<=512 else "user assumption: "+str(q.spd_provenance) if m=="cg" else "not required"},
                    {"kind":kind,"observed":True,"completeness":"complete" if m!="sparse-direct" else "not_applicable"},
                    termination="completed" if m=="sparse-direct" else "converged" if info==0 else "max_iterations" if info>0 else "breakdown",

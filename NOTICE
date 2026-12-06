@@ -1,0 +1,5 @@
+AetherNumerics is an original numerical-analysis application using external Python numerical libraries.
+
+The application wheel does not bundle NumPy, SciPy, Pydantic, Matplotlib, FastAPI or FFmpeg binaries. Resolved dependency wheelhouses must retain original distribution licenses and notices, including native BLAS/runtime/font notices. Actual per-platform wheel metadata and SBOM are generated in qualification artifacts. Original application license is proposed Apache-2.0 and requires owner approval before release. No claim of completed bundled-dependency redistribution review is made.
+
+All packaged experiments use original analytic/synthetic data. FFmpeg/ffprobe are optional external executable dependencies and are not redistributed.

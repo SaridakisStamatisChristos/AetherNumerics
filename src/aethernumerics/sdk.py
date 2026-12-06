@@ -52,7 +52,7 @@ def solve(problem,*,cancel=None,progress=None):
         data={"termination":"failed","acceptance":"rejected","warnings":(str(exc),)}
     if p.kind=="dense" and any(hasattr(v,"re") for row in p.inputs.matrix for v in row):provenance["dtype"]="complex128"
     provenance["method_requested"]=p.method.id
-    provenance["method_effective"]=p.method.id
+    provenance["method_effective"]=data.get("diagnostics",{}).get("effective_algorithm",p.method.id)
     return Result(problem_digest=p.digest(),method=p.method.id,resources=c.report(),provenance=provenance,**data)
 
 from .methods import quadrature, approximation, differentiation, roots

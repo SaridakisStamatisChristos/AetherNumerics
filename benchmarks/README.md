@@ -1,0 +1,3 @@
+# Benchmark protocol
+
+Run from an installed studio environment with BLAS threads fixed, e.g. `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/run.py benchmark.json`. Every workload checks an independent mathematical fixture before recording timings. Records preserve individual durations, median/p95/min/max, sample counts, warmups, environment and Python allocation peak. Raw backend-only timings are not equivalent to contract-rich SDK timing and are explicitly labeled. No speedup or hardware-independent target claim is made. Native process RSS and the constrained 2-core/4 GB target require separate evidence.

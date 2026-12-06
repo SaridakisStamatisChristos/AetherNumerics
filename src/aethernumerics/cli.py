@@ -53,8 +53,8 @@ def main(argv=None):
         if a.command=="new":
             write_new(a.out,canonical(template(a.template).model_dump(mode="json",by_alias=True)));return 0
         if a.command=="schema":
-            model={"problem":Problem,"result":Result,"experiment":ExperimentPlan}[a.kind]
-            data=model.model_json_schema(by_alias=True)
+            from .schemas import schema_for
+            data=schema_for(a.kind)
             if a.out:write_new(a.out,canonical(data))
             else:output(data)
             return 0

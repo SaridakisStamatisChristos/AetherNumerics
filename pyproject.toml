@@ -7,11 +7,13 @@ name = "aethernumerics"
 version = "0.1.0"
 description = "Local-first numerical analysis laboratory"
 requires-python = ">=3.11"
-dependencies = ["numpy>=1.26,<3", "scipy>=1.13,<2", "pydantic>=2.7,<3"]
+dependencies = ["numpy==2.2.6", "scipy==1.15.3", "pydantic==2.11.7"]
 
 [project.optional-dependencies]
-studio = ["matplotlib>=3.8,<4", "fastapi>=0.110,<1", "uvicorn>=0.29,<1", "httpx>=0.27,<1"]
-test = ["pytest>=8,<9", "hypothesis>=6,<7", "build>=1,<2"]
+studio = ["matplotlib==3.10.3", "fastapi==0.115.12", "uvicorn==0.34.3", "httpx==0.28.1"]
+test = ["pytest==8.4.2", "hypothesis==6.135.26", "build==1.2.2.post1", "jsonschema==4.24.0"]
+
+browser = ["playwright==1.52.0"]
 
 [project.scripts]
 aethernumerics = "aethernumerics.cli:main"

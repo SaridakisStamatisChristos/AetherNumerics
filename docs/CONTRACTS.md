@@ -1,0 +1,12 @@
+# Scientific contracts
+
+The master handoff is authoritative. The initial implementation uses finite binary64 real inputs, explicit complex values for dense algebra, typed problem kinds and methods, strict expression grammar, immutable result objects and independent residual checks. Solver termination is separate from acceptance. Estimated error is not a rigorous enclosure. Numerical reference comparisons are scoped to matching mathematical fixtures; edits that invalidate the formula disable that reference. Complex values are represented as re/im pairs.
+
+- Bracketed roots require a sign bracket and a continuity assumption; residual rejection remains possible even after a backend converges.
+- Dense solves report conditioning, rank and original-equation residuals; small backward error does not certify forward error.
+- Sparse direct uses bounded tridiagonal banded storage when applicable; other sparse factorization is conservatively preflighted. CG uses bounded Cholesky or explicitly labeled user SPD provenance.
+- Adaptive IVP accepted times and requested samples are separate; event detection may miss crossings and tangencies.
+- Explicit heat is guarded by the FTCS stability condition; continuous and discrete reference errors are not interchangeable.
+- All rendered values are stored data. Frame clocks hold recorded observations, never invent accepted numerical steps.
+
+Resource limits are cooperative within SDK calls; worker processes enforce wall timeout, not a universal OS hard memory limit. JSON schema validation is supplemented by cross-field runtime constraints. Exact bitwise portability is not asserted.

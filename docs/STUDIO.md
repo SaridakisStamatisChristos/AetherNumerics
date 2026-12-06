@@ -1,0 +1,5 @@
+# Numerical workstation
+
+Run `aethernumerics serve` and open the loopback address. Select one of 22 editable projects, adjust typed inputs or full JSON, validate, and explicitly run. Save creates a workspace revision; conflicting edits require reload or clone. Results become stale after scientific input edits. The inspector distinguishes solver status and reference evidence. Use the scientific plate or recorded-data views, table selection, error/residual/step/spectrum/phase plots and frame playback. The refinement builder submits a bounded isolated study using the same SDK as the CLI. CSV, NPZ, JSON and SVG export the observed result; animation/video export is available through the installed CLI.
+
+The local server uses a session capability token, origin/Host validation, bounded request bodies, workspace confinement and subprocess workers. It is not a multi-user remote service.
