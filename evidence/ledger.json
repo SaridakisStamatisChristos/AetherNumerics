@@ -1,0 +1,190 @@
+{
+  "schema": "numerics.evidence/v1",
+  "release": "UNVERIFIED",
+  "packages": {
+    "A1": {
+      "state": "OPEN"
+    },
+    "A2": {
+      "state": "OPEN"
+    },
+    "A3": {
+      "state": "OPEN"
+    },
+    "A4": {
+      "state": "OPEN"
+    },
+    "A5": {
+      "state": "OPEN"
+    },
+    "B1": {
+      "state": "OPEN"
+    },
+    "B2": {
+      "state": "OPEN"
+    },
+    "B3": {
+      "state": "OPEN"
+    },
+    "B4": {
+      "state": "OPEN"
+    },
+    "B5": {
+      "state": "OPEN"
+    },
+    "C1": {
+      "state": "OPEN"
+    },
+    "C2": {
+      "state": "OPEN"
+    },
+    "C3": {
+      "state": "OPEN"
+    },
+    "C4": {
+      "state": "OPEN"
+    },
+    "C5": {
+      "state": "OPEN"
+    },
+    "D1": {
+      "state": "OPEN"
+    },
+    "D2": {
+      "state": "OPEN"
+    },
+    "D3": {
+      "state": "OPEN"
+    },
+    "D4": {
+      "state": "OPEN"
+    },
+    "D5": {
+      "state": "OPEN"
+    },
+    "E1": {
+      "state": "OPEN"
+    },
+    "E2": {
+      "state": "OPEN"
+    },
+    "E3": {
+      "state": "OPEN"
+    },
+    "E4": {
+      "state": "OPEN"
+    },
+    "E5": {
+      "state": "OPEN"
+    },
+    "F1": {
+      "state": "OPEN"
+    },
+    "F2": {
+      "state": "OPEN"
+    },
+    "F3": {
+      "state": "OPEN"
+    },
+    "F4": {
+      "state": "OPEN"
+    },
+    "F5": {
+      "state": "OPEN"
+    },
+    "G1": {
+      "state": "OPEN"
+    },
+    "G2": {
+      "state": "OPEN"
+    },
+    "G3": {
+      "state": "OPEN"
+    },
+    "G4": {
+      "state": "OPEN"
+    },
+    "G5": {
+      "state": "OPEN"
+    },
+    "H1": {
+      "state": "OPEN"
+    },
+    "H2": {
+      "state": "OPEN"
+    },
+    "H3": {
+      "state": "OPEN"
+    },
+    "H4": {
+      "state": "OPEN"
+    },
+    "H5": {
+      "state": "OPEN"
+    },
+    "I1": {
+      "state": "OPEN"
+    },
+    "I2": {
+      "state": "OPEN"
+    },
+    "I3": {
+      "state": "OPEN"
+    },
+    "I4": {
+      "state": "OPEN"
+    },
+    "I5": {
+      "state": "OPEN"
+    },
+    "J1": {
+      "state": "OPEN"
+    },
+    "J2": {
+      "state": "OPEN"
+    },
+    "J3": {
+      "state": "OPEN"
+    },
+    "J4": {
+      "state": "OPEN"
+    },
+    "J5": {
+      "state": "OPEN"
+    },
+    "K1": {
+      "state": "OPEN"
+    },
+    "K2": {
+      "state": "OPEN"
+    },
+    "K3": {
+      "state": "OPEN"
+    },
+    "K4": {
+      "state": "OPEN"
+    },
+    "K5": {
+      "state": "OPEN"
+    },
+    "L1": {
+      "state": "OPEN"
+    },
+    "L2": {
+      "state": "OPEN"
+    },
+    "L3": {
+      "state": "OPEN"
+    },
+    "L4": {
+      "state": "OPEN"
+    },
+    "L5": {
+      "state": "OPEN"
+    }
+  },
+  "notes": [
+    "Original specification reference runs are not implementation tests.",
+    "No release or cross-platform claim yet."
+  ]
+}

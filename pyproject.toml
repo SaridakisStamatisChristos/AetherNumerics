@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aethernumerics"
+version = "0.1.0"
+description = "Local-first numerical analysis laboratory"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26,<3", "scipy>=1.13,<2", "pydantic>=2.7,<3"]
+
+[project.optional-dependencies]
+studio = ["matplotlib>=3.8,<4", "fastapi>=0.110,<1", "uvicorn>=0.29,<1"]
+test = ["pytest>=8,<9", "hypothesis>=6,<7", "build>=1,<2"]
+
+[project.scripts]
+aethernumerics = "aethernumerics.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+aethernumerics = ["studio/static/*", "examples/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
