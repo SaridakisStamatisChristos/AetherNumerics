@@ -25,6 +25,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python scripts/qualify.py
+      - run: python scripts/evidence_manifest.py qualification-artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -67,6 +68,7 @@ jobs:
           ffprobe -version
       - run: python -m pytest -q tests/test_browser.py
       - run: python scripts/publishing_evidence.py qualification-artifacts/publishing
+      - run: python scripts/evidence_manifest.py qualification-artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -82,6 +84,8 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install ".[studio,test]"
       - run: python benchmarks/run.py qualification-artifacts/benchmarks.json
+      - run: python scripts/constrained_smoke.py qualification-artifacts/constrained-smoke.json
+      - run: python scripts/evidence_manifest.py qualification-artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
