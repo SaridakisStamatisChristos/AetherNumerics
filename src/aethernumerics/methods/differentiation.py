@@ -7,8 +7,8 @@ def derivative(p,c):
     q=p.inputs;m=p.method.id;f=scalar_eval(q.function,c);x=q.point
     def stencil(h,kind):
         a,b=x-h,x+h
-        if not math.isfinite(a) or not math.isfinite(b):fail("nonfinite stencil")
         points=([x,b] if kind=="forward" else [a,x] if kind=="backward" else [a,x,b])
+        if any(not math.isfinite(z) for z in points):fail("nonfinite stencil")
         if len(set(points))!=len(points):fail("unrepresentable step")
         if q.domain and any(not q.domain[0]<=t<=q.domain[1] for t in points):fail("stencil outside declared domain")
         vals=[f(t) for t in points]

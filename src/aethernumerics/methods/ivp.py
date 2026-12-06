@@ -18,7 +18,7 @@ def ivp(p,c):
     sample=None if q.sampling is None else np.asarray(q.sampling)
     if sample is not None and (np.any(direction*np.diff(sample)<=0) or np.any(direction*(sample-a)<0) or np.any(direction*(b-sample)<0)):
         fail("sampling must be ordered within integration interval")
-    c.check(memory=(n+1)*(c.budget.max_iterations+1)*16+(0 if sample is None else sample.size*(n+1)*16))
+    c.check(memory=(n+1)*(1 if a==b else c.budget.max_iterations+1)*16+(0 if sample is None else sample.size*(n+1)*16))
     def stationary():
         return outcome({"times":[a],"states":[arr(y0)],"accepted_times":[a],"accepted_states":[arr(y0)],"events":[]},
                        {"accepted_steps":0,"sampling_kind":"initial_state","terminal_event":False},
@@ -30,7 +30,11 @@ def ivp(p,c):
         if a==b:return stationary()
         time=a;y=y0.copy();times=[a];states=[y.copy()];k=0
         while direction*(b-time)>0:
-            c.check(iterations=1)
+            try:c.check(iterations=1)
+            except Stop as exc:
+                exc.partial={"outputs":{"accepted_times":times,"accepted_states":arr(states)},
+                             "trace":{"kind":"accepted_steps","observed":True,"completeness":"partial"}}
+                raise
             k+=1
             # Derive the target from the integer step index; avoid accumulated tiny final steps.
             target=a+direction*k*q.step

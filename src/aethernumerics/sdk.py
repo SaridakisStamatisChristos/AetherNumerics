@@ -20,8 +20,8 @@ def register(kind,*methods):
 
 # Public capability metadata describes actual methods, not a generic promise.
 _METHODS={
-    "sampled_quadrature": {"trapezoid":("numpy","sampled nodes","not applicable"),"simpson":("scipy.integrate.simpson","sampled nodes","not applicable")},
-    "quadrature":{"trapezoid":("reference","fixed nodes","panel count"),"simpson":("reference","fixed nodes","even panel count"),"gauss-legendre":("numpy.polynomial.legendre","weighted nodes","quadrature order"),"adaptive":("scipy.integrate.quad","function evaluations","backend subinterval limit")},
+    "sampled_quadrature": {"trapezoid":("numpy / reference","sampled nodes","panel count"),"simpson":("numpy / reference","sampled nodes","even panel count")},
+    "quadrature":{"trapezoid":("reference","fixed nodes","panel count"),"simpson":("reference","fixed nodes","even panel count"),"gauss-legendre":("scipy.special.roots_legendre","weighted nodes","quadrature order"),"adaptive":("scipy.integrate.quad","function evaluations","backend subinterval limit")},
     "interpolation":{m:(b,"queries and knots","query count") for m,b in {"linear":"numpy.interp","pchip":"scipy.interpolate.PchipInterpolator","cubic":"scipy.interpolate.CubicSpline","barycentric":"scipy.interpolate.BarycentricInterpolator"}.items()},
     "approximation":{"chebyshev":("numpy.polynomial.Chebyshev.fit","training and query nodes","query count")},
     "derivative":{m:("reference","stencil evaluations","fixed stencil") for m in ("central","forward","backward","second","richardson")},
