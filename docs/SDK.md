@@ -32,3 +32,5 @@ assert abs(r.outputs["value"] - 2) < 1e-12
 ```
 
 Preparation is explicit and snapshots the input. The original arrays can subsequently be modified without changing the prepared problem. `p.array("nodes")` returns a read-only binary view and `p.to_problem()` reconstructs a portable typed problem. The same API supports interpolation and Chebyshev approximation. It does not change scientific hashes, recorded values or bundle format. Use a fresh prepared object for changed inputs.
+
+For large sampled results, `result.export(path, compact=True)` stores eligible exact finite binary64 vectors by reference to the checked NPZ payload instead of repeating them in result JSON and provenance. `load_bundle(path)` reconstructs the full original record and checks both digests. The default v1 format remains unchanged. Compact v2 requires the new reader; use standalone v1 for older readers. Tabular CSV and binary NPZ remain separate verified representations.

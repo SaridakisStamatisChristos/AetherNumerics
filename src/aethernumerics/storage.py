@@ -73,7 +73,69 @@ def write_checked(path,data):
     if len(data)>LIMIT:raise ValueError("bundle member exceeds size limit")
     with path.open("xb") as f:f.write(data);f.flush();os.fsync(f.fileno())
 
-def export_bundle(result,path):
+# v1 remains the default standalone-JSON format. Compact v2 is opt-in:
+# only unmasked, finite, exact float64 vectors are linked to existing NPZ
+# members. The CSV remains an independent, checked exchange representation.
+_COMPACT_FIELDS=frozenset(("nodes","values","queries","approximation","contributions","weights"))
+_INPUT_FIELDS=frozenset(("nodes","values","queries"))
+_COMPACT_KINDS=frozenset(("sampled_quadrature","quadrature","interpolation","approximation"))
+
+def compact_record(result,arrays,meta):
+    record=result.model_dump(mode="json",by_alias=True)
+    links={"outputs":{},"inputs":{}}
+    science=record["provenance"].get("scientific_problem",{})
+    inputs=science.get("inputs",{})
+    if science.get("kind") in _COMPACT_KINDS:
+        for key,d in meta.items():
+            field=d["field"];a=arrays[key];mask=arrays[d["mask"]]
+            if field not in _COMPACT_FIELDS or a.dtype!=np.dtype("<f8") or a.ndim!=1 or not 1024<=a.size<=100001 or not np.all(mask):continue
+            v=record["outputs"].get(field)
+            if not isinstance(v,list) or not all(type(x) is float for x in v):continue
+            links["outputs"][field]=key;record["outputs"].pop(field)
+            iv=inputs.get(field)
+            if field in _INPUT_FIELDS and isinstance(iv,list) and len(iv)==a.size and all(type(x) is float for x in iv):
+                if np.asarray(iv,dtype="<f8").tobytes()==a.tobytes():
+                    links["inputs"][field]=key;inputs.pop(field)
+    return {"schema":"numerics.compact-result/v1","record":record,"array_links":links}
+
+def expand_compact(encoded,meta,npz):
+    from .arrays import read_npy
+    if not isinstance(encoded,dict) or set(encoded)!={"schema","record","array_links"} or encoded["schema"]!="numerics.compact-result/v1":raise ValueError("invalid compact result envelope")
+    raw=encoded["record"];links=encoded["array_links"]
+    if not isinstance(raw,dict) or not isinstance(links,dict) or set(links)!={"outputs","inputs"}:raise ValueError("invalid compact links")
+    if not all(isinstance(v,dict) for v in links.values()) or set(links["outputs"])-_COMPACT_FIELDS or set(links["inputs"])-_INPUT_FIELDS:raise ValueError("unknown compact field")
+    outputs=raw.get("outputs");provenance=raw.get("provenance")
+    if not isinstance(outputs,dict) or not isinstance(provenance,dict):raise ValueError("invalid compact record")
+    science=provenance.get("scientific_problem",{})
+    if not isinstance(science,dict):raise ValueError("invalid compact problem")
+    inputs=science.get("inputs",{})
+    if any(links.values()) and (science.get("kind") not in _COMPACT_KINDS or not isinstance(inputs,dict)):raise ValueError("invalid compact problem kind")
+    if not isinstance(meta,dict):raise ValueError("invalid compact metadata")
+    # Keep a separate copy; the encoded record is needed for exact roundtrip
+    # comparison after rehydration.
+    from copy import deepcopy
+    raw=deepcopy(raw);outputs=raw["outputs"]
+    inputs=raw["provenance"].get("scientific_problem",{}).get("inputs",{})
+    with zipfile.ZipFile(io.BytesIO(npz)) as z:
+        names=z.namelist()
+        if len(names)!=len(set(names)) or sum(x.file_size for x in z.infolist())>LIMIT:raise ValueError("invalid compact NPZ members")
+        for field,key in links["outputs"].items():
+            if field in outputs or type(key) is not str or not re.fullmatch(r"a[0-9]+",key):raise ValueError("invalid compact output link")
+            d=meta.get(key)
+            if not isinstance(d,dict) or d.get("field")!=field or d.get("dtype")!="<f8" or d.get("order")!="C" or d.get("mask")!=key+"_mask":raise ValueError("compact descriptor mismatch")
+            shape=d.get("shape")
+            if not isinstance(shape,list) or len(shape)!=1 or type(shape[0]) is not int or not 1024<=shape[0]<=100001:raise ValueError("invalid compact shape")
+            if key+".npy" not in names or key+"_mask.npy" not in names:raise ValueError("missing compact member")
+            a=read_npy(z,key+".npy",tuple(shape),np.dtype("<f8"),LIMIT)
+            mask=read_npy(z,key+"_mask.npy",tuple(shape),np.dtype("?"),LIMIT)
+            if not np.all(mask) or not np.all(np.isfinite(a)):raise ValueError("invalid compact values or mask")
+            outputs[field]=a.tolist()
+        for field,key in links["inputs"].items():
+            if field in inputs or field not in links["outputs"] or links["outputs"][field]!=key:raise ValueError("invalid compact provenance link")
+            inputs[field]=list(outputs[field])
+    return raw
+
+def export_bundle(result,path,*,compact=False):
     target=Path(path).absolute()
     target.parent.mkdir(parents=True,exist_ok=True)
     lock=target.parent/("."+target.name+".publish-lock")
@@ -86,10 +148,11 @@ def export_bundle(result,path):
         if target.exists() or target.is_symlink():raise FileExistsError(target)
         stage.mkdir()
         arrays,meta=array_payload(result);buf=io.BytesIO();np.savez(buf,**arrays)
-        parts={"result.json":canonical(result.model_dump(mode="json",by_alias=True)),
+        raw=compact_record(result,arrays,meta) if compact else result.model_dump(mode="json",by_alias=True)
+        parts={"result.json":canonical(raw),
                "arrays.npz":buf.getvalue(),"arrays.json":canonical(meta),"table.csv":table_bytes(arrays,meta)}
         for name,data in parts.items():write_checked(stage/name,data)
-        manifest={"schema":"numerics.bundle/v1","problem_digest":result.problem_digest,"result_digest":result.scientific_digest(),
+        manifest={"schema":"numerics.bundle/v2" if compact else "numerics.bundle/v1","problem_digest":result.problem_digest,"result_digest":result.scientific_digest(),
                   "files":{name:digest(data) for name,data in sorted(parts.items())}}
         write_checked(stage/"manifest.json",canonical(manifest))
         if target.exists() or target.is_symlink():raise FileExistsError(target)
@@ -110,10 +173,12 @@ def load_bundle(path,verify=True):
     root=Path(path)
     if root.is_symlink():raise ValueError("symlink bundle")
     m=json.loads(read_member(root,"manifest.json"))
-    if m.get("schema")!="numerics.bundle/v1" or set(m.get("files",{}))!=MEMBERS:raise ValueError("unknown bundle manifest")
+    if m.get("schema") not in ("numerics.bundle/v1","numerics.bundle/v2") or set(m.get("files",{}))!=MEMBERS:raise ValueError("unknown bundle manifest")
+    compact=m["schema"]=="numerics.bundle/v2"
     parts={name:read_member(root,name) for name in MEMBERS}
     if verify and any(digest(data)!=m["files"][name] for name,data in parts.items()):raise ValueError("result digest mismatch")
-    raw=json.loads(parts["result.json"])
+    encoded=json.loads(parts["result.json"])
+    raw=expand_compact(encoded,json.loads(parts["arrays.json"]),parts["arrays.npz"]) if compact else encoded
     result=Result.model_validate(raw)
     legacy=not any(k in raw for k in ("run_id","started_utc","finished_utc","limitations"))
     if result.problem_digest!=m.get("problem_digest"):raise ValueError("problem digest mismatch")
@@ -122,6 +187,7 @@ def load_bundle(path,verify=True):
         if old_digest is None or old_digest!=m.get("result_digest"):raise ValueError("scientific result digest mismatch")
     expected,meta=array_payload(result,legacy=legacy)
     if json.loads(parts["arrays.json"])!=meta:raise ValueError("array metadata mismatch")
+    if compact and canonical(compact_record(result,expected,meta))!=canonical(encoded):raise ValueError("compact record reconstruction mismatch")
     with zipfile.ZipFile(io.BytesIO(parts["arrays.npz"])) as z:
         names=z.namelist()
         if len(names)!=len(set(names)) or set(names)!={k+".npy" for k in expected} or sum(x.file_size for x in z.infolist())>LIMIT:

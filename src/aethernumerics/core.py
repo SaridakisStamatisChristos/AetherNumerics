@@ -322,9 +322,9 @@ class Result(Contract):
         data=self.model_dump(mode="json",by_alias=True,exclude={"resources","run_id","started_utc","finished_utc"})
         data["provenance"].pop("presentation_digest",None)
         return hashlib.sha256(canonical(data)).hexdigest()
-    def export(self,path):
+    def export(self,path,*,compact=False):
         from .storage import export_bundle
-        return export_bundle(self,path)
+        return export_bundle(self,path,compact=compact)
 
 class Stop(Exception):
     def __init__(self,status,message,partial=None):
@@ -347,12 +347,13 @@ class Counter:
         if self.cancel and self.cancel():
             raise Stop("cancelled","cancel requested")
         elapsed=time.monotonic()-self.start
-        checks=(("wall_seconds",elapsed,self.budget.wall_seconds),
-                ("max_evaluations",self.evaluations+evaluations,self.budget.max_evaluations),
-                ("max_iterations",self.iterations+iterations,self.budget.max_iterations),
-                ("max_memory_bytes",memory,self.budget.max_memory_bytes))
-        exceeded=[{"limit":name,"required":needed,"allowed":limit} for name,needed,limit in checks if needed>limit]
-        if exceeded:
+        if (elapsed>self.budget.wall_seconds or self.evaluations+evaluations>self.budget.max_evaluations
+            or self.iterations+iterations>self.budget.max_iterations or memory>self.budget.max_memory_bytes):
+            checks=(("wall_seconds",elapsed,self.budget.wall_seconds),
+                    ("max_evaluations",self.evaluations+evaluations,self.budget.max_evaluations),
+                    ("max_iterations",self.iterations+iterations,self.budget.max_iterations),
+                    ("max_memory_bytes",memory,self.budget.max_memory_bytes))
+            exceeded=[{"limit":name,"required":needed,"allowed":limit} for name,needed,limit in checks if needed>limit]
             message="; ".join(f"{e['limit']} exceeded: required {e['required']}, allowed {e['allowed']}" for e in exceeded)
             raise Stop("budget_exhausted",message,{"diagnostics":{"budget_exceeded":exceeded}})
         self.peak_estimated_bytes=max(self.peak_estimated_bytes,memory)

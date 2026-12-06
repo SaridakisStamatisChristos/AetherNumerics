@@ -37,7 +37,7 @@ def quadrature(p,c):
             def observed(t):
                 try:v=f(t)
                 except Stop as exc:
-                    exc.partial={"outputs":{"nodes":samples,"values":values},"trace":{"kind":"function_evaluations","observed":True,"completeness":"partial"}}
+                    exc.partial={**exc.partial,"outputs":{"nodes":samples,"values":values},"trace":{"kind":"function_evaluations","observed":True,"completeness":"partial"}}
                     raise
                 samples.append(t);values.append(v);return v
             with warnings.catch_warnings(record=True) as caught:

@@ -18,3 +18,5 @@ aethernumerics serve --workspace workspace --port 8777
 
 Use `compare plan.json --out results/study [--resume]` for a typed experiment plan. Use `schema problem|result|experiment` for JSON schema. Exit codes: 0 accepted command/result, 2 invalid input, 3 rejected/nonconverged, 4 dependency/resource, 5 cancellation, 6 filesystem. The installed qualification workflow exercises the commands.
 The package includes exact generated JSON schema snapshots for `problem`, `result`, `experiment`, `array`, `publication` and `exchange`; `aethernumerics schema KIND --out file.json` exposes the live schema. `python scripts/schema_snapshots.py --check` detects drift.
+
+Use `aethernumerics solve project.json --out result-compact --compact` to opt into binary-linked result persistence. Existing default bundles are unchanged. `inspect` and `export --format json` reconstruct full standalone result records; `exchange pack` emits the legacy standalone representation for consumers.

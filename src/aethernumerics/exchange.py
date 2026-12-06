@@ -86,6 +86,14 @@ def pack(bundle,out):
     stage=Path(tempfile.mkdtemp(prefix=".exchange-",dir=out.parent))
     try:
         for name in sorted(BASE):shutil.copyfile(source/name,stage/name)
+        manifest=json.loads((stage/"manifest.json").read_bytes())
+        if manifest["schema"]=="numerics.bundle/v2":
+            # Neutral consumer contracts retain standalone v1 JSON, even
+            # when the local source used a compact binary-linked record.
+            payload=canonical(r.model_dump(mode="json",by_alias=True))
+            (stage/"result.json").write_bytes(payload)
+            manifest["schema"]="numerics.bundle/v1";manifest["files"]["result.json"]=hashlib.sha256(payload).hexdigest()
+            (stage/"manifest.json").write_bytes(canonical(manifest))
         for name,data in derive(r).items():(stage/name).write_bytes(canonical(data))
         result={"schema":"aether.numeric.exchange/v1","producer":"AetherNumerics","consumer_contract_revision":3,"problem_digest":r.problem_digest,
                 "result_digest":r.scientific_digest(),"method":r.method,"termination":r.termination,"acceptance":r.acceptance,"provenance":r.provenance,

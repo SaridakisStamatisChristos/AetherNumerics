@@ -9,6 +9,6 @@ Source: user-provided Claude evaluation of 2d21d50. Baseline native qualificatio
 5. Adaptive quad only treats IntegrationWarning and QUADPACK failure messages as numerical failure; unrelated warnings are retained separately.
 6. Safeguarded Newton reuses midpoint residual and observed endpoints.
 7. Budget failures report the named limit and required/allowed values; the existing 10k default and panel accounting stay unchanged.
-8. Compact result persistence: separate opt-in version, pending implementation; legacy v1 remains default.
+8. Compact result persistence: opt-in `numerics.bundle/v2`, with exact finite float64 output vectors and matching provenance vectors linked to checked existing NPZ members. Legacy v1 remains default. Compact import reconstructs the full v1 Result, verifies both scientific digests, array metadata, NPZ bytes, masks, and CSV. CLI JSON export and neutral exchange normalize to full standalone v1 JSON. No changes to the in-memory Result or public scientific digest. CSV and NPZ remain separately checked exchange representations.
 
 Regression verification and full native qualification required before merge. Main remains unchanged until explicit approval.

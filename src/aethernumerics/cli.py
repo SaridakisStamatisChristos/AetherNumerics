@@ -31,7 +31,8 @@ def main(argv=None):
     new=sub.add_parser("new");new.add_argument("--template",required=True);new.add_argument("--out",required=True);new.add_argument("--variant",default="{}")
     for name in ("validate","solve"):
         cmd=sub.add_parser(name);cmd.add_argument("project")
-        if name=="solve":cmd.add_argument("--out",required=True)
+        if name=="solve":
+            cmd.add_argument("--out",required=True);cmd.add_argument("--compact",action="store_true",help="opt-in checked binary-linked result bundle")
     cp=sub.add_parser("compare");cp.add_argument("plan");cp.add_argument("--out",required=True);cp.add_argument("--resume",action="store_true")
     inspect=sub.add_parser("inspect");inspect.add_argument("bundle")
     rec=sub.add_parser("recover");rec.add_argument("target")
@@ -101,7 +102,9 @@ def main(argv=None):
             if a.command=="inspect":output(r.model_dump(mode="json",by_alias=True));return 0
             if a.command=="export":
                 name={"csv":"table.csv","json":"result.json","npz":"arrays.npz"}[a.format]
-                write_new(a.out,read_member(Path(a.bundle),name));return 0
+                manifest=json.loads(read_member(Path(a.bundle),"manifest.json"))
+                data=canonical(r.model_dump(mode="json",by_alias=True)) if name=="result.json" and manifest["schema"]=="numerics.bundle/v2" else read_member(Path(a.bundle),name)
+                write_new(a.out,data);return 0
             from .render import render,animate
             if a.command=="render":
                 if Path(a.out).suffix.lower()!="."+a.format:raise ValueError("extension must match format")
@@ -111,7 +114,7 @@ def main(argv=None):
             animate(r,a.out,**options);return 0
         p=validate(problem(a.project))
         if a.command=="validate":output({"valid":True,"digest":p.digest()});return 0
-        r=solve(p);r.export(a.out);output(r.model_dump(mode="json",by_alias=True))
+        r=solve(p);r.export(a.out,compact=a.compact);output(r.model_dump(mode="json",by_alias=True))
         if r.termination=="cancelled":return 5
         if r.termination in ("unsupported","budget_exhausted"):return 4
         return 0 if r.termination in ("completed","converged") and r.acceptance!="rejected" else 3

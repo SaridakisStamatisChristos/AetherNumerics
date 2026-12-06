@@ -34,7 +34,7 @@ def ivp(p,c):
         while direction*(b-time)>0:
             try:c.check(iterations=1)
             except Stop as exc:
-                exc.partial={"outputs":{"accepted_times":times,"accepted_states":arr(states)},
+                exc.partial={**exc.partial,"outputs":{"accepted_times":times,"accepted_states":arr(states)},
                              "trace":{"kind":"accepted_steps","observed":True,"completeness":"partial"}}
                 raise
             k+=1
@@ -102,7 +102,7 @@ def ivp(p,c):
         # With events, the backend may have stepped past a terminal root before
         # event localization; do not expose that unclassified step as accepted.
         if not events:
-            exc.partial={"outputs":{"accepted_times":observed_times,"accepted_states":arr(observed_states)},
+            exc.partial={**exc.partial,"outputs":{"accepted_times":observed_times,"accepted_states":arr(observed_states)},
                          "trace":{"kind":"accepted_steps","observed":True,"completeness":"partial"}}
         raise
     c.check(memory=sol.y.nbytes+sol.t.nbytes)

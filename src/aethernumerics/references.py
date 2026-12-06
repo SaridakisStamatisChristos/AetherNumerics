@@ -86,7 +86,7 @@ def attach_reference(p,data):
         if id in ("P01","P03"):diag["off_grid_reference_error"]=diag["reference_error_inf"]
         if id=="D02":diag["continuum_error"]=diag["reference_error_inf"]
         # Comparison is independent evidence, but failing approximation tolerance is not automatically a solver failure.
-        if diag["reference_error_inf"]<=diag["reference_tolerance"] and not diag.get("unstable_demonstration",False):
+        if diag["reference_error_inf"]<=diag["reference_tolerance"] and not diag.get("unstable_demonstration",False) and diag.get("eigenvector_basis_accepted",True):
             data["acceptance"]="verified_against_reference"
     except (ValueError,TypeError,KeyError,ArithmeticError) as exc:diag["reference_status"]="unavailable: "+str(exc)
     return data
