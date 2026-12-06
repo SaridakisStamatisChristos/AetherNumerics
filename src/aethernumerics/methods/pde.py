@@ -36,7 +36,7 @@ def heat(p,c):
     c.check(memory=(steps+2)*(len(x)+1)*16)
     f=scalar_eval(q.initial,c);u=np.asarray([f(t) for t in x])
     if max(abs(u[0]),abs(u[-1]))>p.tolerances.atol:fail("initial function incompatible with homogeneous Dirichlet boundary")
-    u[0]=u[-1]=0.
+    boundary_adjustment=max(abs(u[0]),abs(u[-1]));u[0]=u[-1]=0.
     mu=q.diffusivity*min(q.step,q.final_time)/h**2
     if m=="ftcs" and q.guarded and mu>.5:fail("FTCS stability guard: mu > 0.5")
     time=0.;times=[time];states=[u.copy()];mus=[];residuals=[];cache={}
@@ -48,7 +48,7 @@ def heat(p,c):
         a=q.diffusivity*dt/h**2
         if m=="ftcs":
             z=u[1:-1]+a*(u[:-2]-2*u[1:-1]+u[2:])
-            r=z-u[1:-1]-a*(u[:-2]-2*u[1:-1]+u[2:])
+            r=z-u[1:-1]+dt*q.diffusivity*(A@u[1:-1])
         else:
             if dt not in cache:
                 cache.clear();cache[dt]=factorized(eye(A.shape[0],format="csc")+dt*q.diffusivity*A)
@@ -56,6 +56,6 @@ def heat(p,c):
         u=finite(np.r_[0.,z,0.]);time=nxt;times.append(time);states.append(u.copy());mus.append(a);residuals.append(infnorm(r))
     return outcome({"nodes":arr(x),"times":times,"states":arr(states),"solution":arr(u),"mu_history":mus,"residual_history":residuals},
                    {"grid_spacing":h,"maximum_mu":max(mus,default=0.),"guarded":q.guarded,"boundary":"homogeneous Dirichlet",
-                    "stability_claim":"linear test equation only","discrete_residual_inf":max(residuals,default=0.)},
+                    "stability_claim":"linear test equation only","discrete_residual_inf":max(residuals,default=0.),"boundary_roundoff_adjustment":boundary_adjustment},
                    {"kind":"accepted_time_steps","observed":True,"completeness":"complete"},
                    warnings=("Unguarded unstable demonstration; not a qualified solution.",) if m=="ftcs" and mu>.5 else ())

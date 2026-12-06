@@ -28,6 +28,10 @@ def ivp(p,c):
             nxt=time+h
             if nxt==time:fail("step not representable","breakdown")
             if abs(b-time)<=q.step:nxt=b;h=b-time
+            if q.stability_guard:
+                if q.test_lambda is None:fail("stability guard requires declared scalar test lambda")
+                from .stability import amplification
+                if abs(amplification(h*q.test_lambda,m))>1:fail("fixed-step test-equation stability guard")
             k1=rhs(time,y)
             if m=="euler":y=finite(y+h*k1)
             else:
@@ -55,8 +59,20 @@ def ivp(p,c):
         events.append(event)
     backend={"rk45":"RK45","dop853":"DOP853","radau":"Radau","bdf":"BDF"}[m]
     if t.rtol<100*np.finfo(float).eps:fail("rtol below supported adaptive floor")
-    sol=solve_ivp(rhs,(a,b),y0,method=backend,rtol=t.rtol,atol=t.atol,max_step=q.max_step,
-                  events=events or None,dense_output=sample is not None)
+    options={}
+    if q.atol_vector is not None and (len(q.atol_vector)!=n or any(v<=0 for v in q.atol_vector)):fail("invalid atol vector")
+    if q.jacobian is not None:
+        if m not in ("radau","bdf"):fail("Jacobian supported for stiff methods only")
+        if len(q.jacobian)!=n or any(len(row)!=n for row in q.jacobian) or any(len(e.variables)!=n+1 for row in q.jacobian for e in row):fail("Jacobian shape/arity mismatch")
+        jf=[[compile_expression(e,c) for e in row] for row in q.jacobian]
+        options["jac"]=lambda time,y:finite([[f(time,*y) for f in row] for row in jf])
+    if q.jacobian_sparsity is not None:
+        if m not in ("radau","bdf") or q.jacobian is not None:fail("sparsity only for finite-difference stiff Jacobian")
+        sp=np.asarray(q.jacobian_sparsity)
+        if sp.shape!=(n,n):fail("Jacobian sparsity shape mismatch")
+        options["jac_sparsity"]=sp
+    sol=solve_ivp(rhs,(a,b),y0,method=backend,rtol=t.rtol,atol=t.atol if q.atol_vector is None else q.atol_vector,max_step=q.max_step,
+                  events=events or None,dense_output=sample is not None,**options)
     if len(sol.t)-1>c.budget.max_iterations:fail("accepted step budget exceeded","budget_exhausted")
     c.check(iterations=len(sol.t)-1,memory=sol.y.nbytes+sol.t.nbytes)
     if sample is not None:

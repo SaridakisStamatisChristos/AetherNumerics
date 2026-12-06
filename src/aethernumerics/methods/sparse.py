@@ -10,6 +10,15 @@ from .common import arr,fail,outcome,infnorm,finite
 def csr(q,c):
     n,m=q.shape
     if n!=m or len(q.rhs)!=n:fail("square sparse matrix and matching RHS required")
+    if n>100000:fail("sparse dimension cap")
+    if q.rows is not None or q.columns is not None:
+        if q.rows is None or q.columns is None or q.rowptr or q.indices or not len(q.rows)==len(q.columns)==len(q.data):
+            fail("malformed COO representation")
+        if any(i<0 or i>=n for i in q.rows) or any(j<0 or j>=m for j in q.columns):fail("COO index out of range")
+        c.check(memory=len(q.data)*48+n*64)
+        A=sparse.coo_matrix((q.data,(q.rows,q.columns)),shape=(n,m)).tocsr()
+        A.sum_duplicates();A.sort_indices();finite(A.data)
+        return A
     if len(q.rowptr)!=n+1 or q.rowptr[0]!=0 or q.rowptr[-1]!=len(q.indices) or len(q.indices)!=len(q.data):
         fail("malformed CSR lengths")
     if any(a>b for a,b in zip(q.rowptr,q.rowptr[1:])) or any(j<0 or j>=m for j in q.indices):
@@ -29,10 +38,12 @@ def sparse_solve(p,c):
         diff=A-A.T
         if diff.nnz and np.max(np.abs(diff.data))>t.atol:fail("CG requires symmetry")
         # No claim of qualified SPD for large input without an explicit provenance contract.
-        if n>512:fail("CG SPD verification cap; use another solver","unsupported")
-        c.check(memory=n*n*24)
-        try:cholesky(A.toarray())
-        except LinAlgError:fail("CG matrix is not SPD")
+        if n>512:
+            if not q.spd_provenance:fail("large CG matrix requires explicit SPD provenance","unsupported")
+        else:
+            c.check(memory=n*n*24)
+            try:cholesky(A.toarray())
+            except LinAlgError:fail("CG matrix is not SPD")
     if m=="sparse-direct":
         # Conservative dense upper-bound preflight for possible sparse fill.
         c.check(memory=n*n*24)
@@ -62,7 +73,7 @@ def sparse_solve(p,c):
     return outcome({"solution":arr(x),"residual":arr(r),"rhs":arr(b),"history":history,
                     "csr":{"shape":list(A.shape),"rowptr":arr(A.indptr),"indices":arr(A.indices),"data":arr(A.data)}},
                    {"residual_inf":rn,"threshold":threshold,"backward_error":eta,"backend_info":int(info),
-                    "preconditioner":"none","nnz":int(A.nnz)},
+                    "preconditioner":"none","nnz":int(A.nnz),"spd_evidence":"bounded Cholesky" if m=="cg" and n<=512 else "user assumption: "+str(q.spd_provenance) if m=="cg" else "not required"},
                    {"kind":kind,"observed":True,"completeness":"complete" if m!="sparse-direct" else "not_applicable"},
                    termination="completed" if m=="sparse-direct" else "converged" if info==0 else "max_iterations" if info>0 else "breakdown",
                    acceptance="residual_accepted" if accepted else "rejected")

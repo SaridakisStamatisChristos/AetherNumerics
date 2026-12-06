@@ -19,7 +19,15 @@ def interpolate(p,c):
         nodal=y.copy()
     else:
         if m=="pchip":f=PchipInterpolator(x,y,extrapolate=q.extrapolate)
-        elif m=="cubic":f=CubicSpline(x,y,bc_type=q.boundary,extrapolate=q.extrapolate)
+        elif m=="cubic":
+            if q.boundary=="clamped":
+                if q.endpoint_slopes is None:fail("clamped cubic requires explicit endpoint slopes")
+                bc=((1,q.endpoint_slopes[0]),(1,q.endpoint_slopes[1]))
+            elif q.boundary=="periodic":
+                if y[0]!=y[-1]:fail("periodic cubic requires exact matching endpoint values")
+                bc="periodic"
+            else:bc=q.boundary
+            f=CubicSpline(x,y,bc_type=bc,extrapolate=q.extrapolate)
         else:
             if len(x)>65:fail("barycentric degree cap")
             f=BarycentricInterpolator(x,y,random_state=0)

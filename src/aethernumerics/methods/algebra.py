@@ -52,7 +52,7 @@ def backward_error(A,x,b):
         xn=infnorm(xs[:,j]);bn=infnorm(bs[:,j]);rn=infnorm(rs[:,j])
         scale=max(an,bn,1.)
         den=(an/scale)*xn+bn/scale
-        eta=(rn/scale)/den if den else (0. if rn==0 else None)
+        eta=(rn/scale)/den if den and np.isfinite(den) else (0. if rn==0 and den==0 else None)
         metrics.append({"residual_inf":rn,"backward_error":eta,"rhs_inf":bn})
     return r,metrics
 
@@ -124,7 +124,7 @@ def dense(p,c):
             errors.append(num/den if den else (0. if num==0 else None))
         diag={"eigenpair_residuals":errors,"unique_vectors_claimed":False}
         if m=="eigh":diag["orthogonality_error"]=relative_error(V.conj().T@V-np.eye(cols),np.eye(cols))
-        accepted=all(e is not None and e<=t.residual_atol+t.residual_rtol for e in errors)
+        accepted=all(e is not None and e<=t.residual_atol+t.residual_rtol for e in errors) and diag.get("orthogonality_error",0.)<=t.residual_atol+t.residual_rtol
         return outcome({"matrix":arr(A),"eigenvalues":arr(vals),"eigenvectors":arr(V)},diag,
                        acceptance="residual_accepted" if accepted else "rejected")
     error=relative_error(reconstructed-A,A);diag["reconstruction_error"]=error

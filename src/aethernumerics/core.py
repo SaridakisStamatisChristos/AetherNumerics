@@ -5,10 +5,31 @@ import json
 import math
 import time
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, StrictBool, BeforeValidator, field_validator, model_validator
+
+class FrozenDict(dict):
+    def _immutable(self,*args,**kwargs):raise TypeError("immutable scientific record")
+    __setitem__=__delitem__=clear=pop=popitem=setdefault=update=__ior__=_immutable
+    def __deepcopy__(self,memo):return self
+
+class FrozenList(list):
+    def _immutable(self,*args,**kwargs):raise TypeError("immutable scientific record")
+    __setitem__=__delitem__=append=clear=extend=insert=pop=remove=reverse=sort=__iadd__=__imul__=_immutable
+    def __deepcopy__(self,memo):return self
+
+def freeze(v):
+    if isinstance(v,dict):return FrozenDict({k:freeze(x) for k,x in v.items()})
+    if isinstance(v,list):return FrozenList(freeze(x) for x in v)
+    if isinstance(v,tuple):return tuple(freeze(x) for x in v)
+    return v
 
 class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True, allow_inf_nan=False)
+    @model_validator(mode="after")
+    def deep_freeze(self):
+        for name in type(self).model_fields:
+            object.__setattr__(self,name,freeze(getattr(self,name)))
+        return self
 
 def number(v):
     if type(v) not in (int, float) or (type(v) is int and abs(v)>2**53):
@@ -17,7 +38,7 @@ def number(v):
         raise ValueError("nonfinite number")
     return float(v)
 
-Real = Annotated[float, __import__("pydantic").BeforeValidator(number)]
+Real = Annotated[float, BeforeValidator(number)]
 Count = Annotated[StrictInt, Field(ge=1, le=10_000_000)]
 Slug = Annotated[StrictStr, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$")]
 Vector = Annotated[tuple[Real, ...], Field(min_length=1,max_length=100_000)]
@@ -65,8 +86,9 @@ class Sampled(Contract):
 
 class Interpolation(Sampled):
     queries: Vector
-    extrapolate: bool = False
-    boundary: Literal["natural","not-a-knot","clamped"] = "natural"
+    extrapolate: StrictBool = False
+    boundary: Literal["natural","not-a-knot","clamped","periodic"] = "natural"
+    endpoint_slopes: tuple[Real,Real] | None = None
 
 class Approximation(Sampled):
     queries: Vector
@@ -77,7 +99,7 @@ class Derivative(Contract):
     point: Real
     step: Annotated[Real,Field(gt=0)]
     domain: tuple[Real,Real] | None = None
-    smooth_assumption: bool = False
+    smooth_assumption: StrictBool = False
 
 class ScalarRoot(Contract):
     function: Expression
@@ -85,6 +107,7 @@ class ScalarRoot(Contract):
     initial: Real | None = None
     derivative: Expression | None = None
     assumptions: tuple[StrictStr,...] = ()
+    domain: tuple[Real,Real] | None = None
 
 class VectorRoot(Contract):
     functions: tuple[Expression,...]
@@ -103,7 +126,7 @@ class Dense(Contract):
     matrix: NumericMatrix
     rhs: NumericVector | NumericMatrix | None = None
     structure: Literal["general","symmetric","hermitian","spd"] = "general"
-    rcond: Annotated[Real,Field(ge=0)] | None = None
+    rcond: Annotated[Real,Field(ge=0,le=1)] | None = None
     @model_validator(mode="after")
     def shape(self):
         if any(len(row)!=len(self.matrix[0]) for row in self.matrix):
@@ -114,16 +137,19 @@ class Dense(Contract):
 
 class Sparse(Contract):
     shape: tuple[Count,Count]
-    rowptr: tuple[StrictInt,...]
-    indices: tuple[StrictInt,...]
-    data: tuple[Real,...]
+    rowptr: Annotated[tuple[StrictInt,...],Field(max_length=100001)] = ()
+    indices: Annotated[tuple[StrictInt,...],Field(max_length=1000000)] = ()
+    data: Annotated[tuple[Real,...],Field(max_length=1000000)]
+    rows: Annotated[tuple[StrictInt,...],Field(max_length=1000000)] | None = None
+    columns: Annotated[tuple[StrictInt,...],Field(max_length=1000000)] | None = None
     rhs: Vector
     structure: Literal["general","spd"] = "general"
+    spd_provenance: StrictStr | None = None
 
 class Event(Contract):
     function: Expression
     direction: Literal[-1,0,1] = 0
-    terminal: bool = False
+    terminal: StrictBool = False
 
 class IVP(Contract):
     functions: tuple[Expression,...]
@@ -133,6 +159,11 @@ class IVP(Contract):
     sampling: Vector | None = None
     events: tuple[Event,...] = ()
     max_step: Annotated[Real,Field(gt=0)] = .1
+    atol_vector: Vector | None = None
+    jacobian: tuple[tuple[Expression,...],...] | None = None
+    jacobian_sparsity: tuple[tuple[StrictBool,...],...] | None = None
+    test_lambda: Real | None = None
+    stability_guard: StrictBool = False
 
 class Poisson(Contract):
     source: Expression
@@ -147,7 +178,7 @@ class Heat(Contract):
     diffusivity: Annotated[Real,Field(gt=0)] = 1.
     step: Annotated[Real,Field(gt=0)] = .0001
     final_time: Annotated[Real,Field(ge=0)] = .01
-    guarded: bool = True
+    guarded: StrictBool = True
 
 class Stability(Contract):
     real: tuple[Real,Real] = (-4.,2.)
@@ -226,9 +257,10 @@ class Result(Contract):
         return export_bundle(self,path)
 
 class Stop(Exception):
-    def __init__(self,status,message):
+    def __init__(self,status,message,partial=None):
         super().__init__(message)
         self.status=status
+        self.partial=partial or {}
 
 class Counter:
     def __init__(self,budget,cancel=None,progress=None):

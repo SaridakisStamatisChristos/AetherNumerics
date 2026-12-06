@@ -9,12 +9,10 @@ OPS={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:ope
 UNARY={ast.UAdd:operator.pos,ast.USub:operator.neg}
 
 def compile_expression(spec,counter=None):
-    if set(spec.variables)|set(spec.parameters) & set(FUN):
-        # Function names are reserved; variable names checked separately below.
-        pass
     if (set(spec.variables)|set(spec.parameters)) & set(FUN):
         raise ValueError("reserved function name")
-    tree=ast.parse(spec.expr,mode="eval")
+    try:tree=ast.parse(spec.expr,mode="eval")
+    except (SyntaxError,RecursionError) as exc:raise ValueError("invalid expression syntax") from exc
     if sum(1 for _ in ast.walk(tree))>128:
         raise ValueError("expression node limit")
     names=set(spec.variables)|set(spec.parameters)
@@ -27,6 +25,8 @@ def compile_expression(spec,counter=None):
         elif isinstance(node,ast.Name) and node.id in names:
             return
         elif isinstance(node,ast.BinOp) and type(node.op) in OPS:
+            if isinstance(node.op,ast.Pow) and isinstance(node.right,ast.Constant) and type(node.right.value) in (int,float) and abs(node.right.value)>128:
+                raise ValueError("exponent limit")
             inspect(node.left,depth+1);inspect(node.right,depth+1)
         elif isinstance(node,ast.UnaryOp) and type(node.op) in UNARY:
             inspect(node.operand,depth+1)

@@ -8,12 +8,18 @@ from ..expressions import compile_expression
 
 def opposite(a,b):return (a<0<b) or (b<0<a)
 
-@register("scalar_root","bisection","brent","newton")
+@register("scalar_root","bisection","brent","newton","safeguarded")
 def scalar_root(p,c):
     q=p.inputs;t=p.tolerances;m=p.method.id
     f0=scalar_eval(q.function,c);history=[];brackets=[]
     def f(x):
-        v=f0(x);history.append([float(x),v]);return v
+        try:
+            if q.domain and not q.domain[0]<=x<=q.domain[1]:fail("root evaluation outside declared domain")
+            v=f0(x)
+        except Stop as exc:
+            exc.partial={"outputs":{"evaluations":history,"brackets":brackets},"trace":{"kind":"observed_before_failure","observed":True,"completeness":"partial"}}
+            raise
+        history.append([float(x),v]);return v
     def result(x,converged,why):
         residual=abs(f(x))
         accepted=converged and residual<=t.residual_atol
@@ -21,7 +27,7 @@ def scalar_root(p,c):
                        {"residual":residual,"residual_tolerance":t.residual_atol,"reason":why,"continuity_assumption":list(q.assumptions)},
                        {"kind":"observed_brackets" if m=="bisection" else "function_evaluations","observed":True,"completeness":"complete"},
                        termination="converged" if converged else "max_iterations",acceptance="residual_accepted" if accepted else "rejected")
-    if m in ("bisection","brent"):
+    if m in ("bisection","brent","safeguarded"):
         if q.bracket is None:fail("bracket required")
         a,b=q.bracket
         if a>=b:fail("ordered bracket required")
@@ -30,17 +36,31 @@ def scalar_root(p,c):
         if fb==0:return result(b,True,"exact endpoint")
         if not opposite(fa,fb):fail("no sign change; existence unresolved")
         if m=="brent":
+            effective=max(t.x_rtol,4*np.finfo(float).eps)
             r=root_scalar(f,bracket=(a,b),method="brentq",xtol=t.x_atol or np.nextafter(0.,1.),
-                          rtol=max(t.x_rtol,4*np.finfo(float).eps),maxiter=c.budget.max_iterations)
-            return result(r.root,r.converged,r.flag)
+                          rtol=effective,maxiter=c.budget.max_iterations)
+            data=result(r.root,r.converged,r.flag)
+            data["diagnostics"]["effective_x_rtol"]=effective
+            if effective!=t.x_rtol:data["warnings"]=("Brent relative tolerance raised to backend floor",)
+            return data
+        df=scalar_eval(q.derivative,c) if q.derivative and m=="safeguarded" else None
+        x=a/2+b/2
         for _ in range(c.budget.max_iterations):
             c.check(iterations=1)
-            x=a/2+b/2;fx=f(x);brackets.append([a,b,x,fx])
+            midpoint=a/2+b/2
+            x=midpoint
+            if df:
+                fm=f(midpoint);grad=df(midpoint)
+                if grad:
+                    trial=midpoint-fm/grad
+                    # Keep bracket contraction bounded by requiring interior central half.
+                    if a+(midpoint-a)/2<trial<b-(b-midpoint)/2:x=trial
+            fx=f(x);brackets.append([a,b,x,fx])
             if fx==0:return result(x,True,"exact evaluation")
             if x==a or x==b:return result(x,False,"adjacent float endpoints")
             if opposite(fa,fx):b,fb=x,fx
             else:a,fa=x,fx
-            if b/2-a/2<=t.x_atol+t.x_rtol*abs(x) and abs(fx)<=t.residual_atol:
+            if (b-a)<=t.x_atol+t.x_rtol*abs(x) and abs(fx)<=t.residual_atol:
                 return result(x,True,"bracket tolerance")
         return result(x,False,"iteration limit")
     if q.initial is None:fail("initial guess required")
@@ -54,8 +74,9 @@ def scalar_root(p,c):
         else:
             h=math.sqrt(np.finfo(float).eps)*max(1.,abs(x))
             grad=(f(x+h)-f(x-h))/((x+h)-(x-h))
-        if grad==0:fail("zero derivative","breakdown")
+        if grad==0 or not math.isfinite(grad):fail("zero or nonfinite derivative","breakdown")
         nxt=x-fx/grad
+        if len(history)>2 and any(nxt==item[0] for item in history[:-1]):fail("Newton cycle","breakdown")
         if not math.isfinite(nxt):fail("nonfinite Newton step")
         if abs(nxt-x)<=t.x_atol+t.x_rtol*abs(nxt):
             return result(nxt,True,"step tolerance")

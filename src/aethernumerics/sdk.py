@@ -5,7 +5,7 @@ import platform
 import sys
 import numpy as np
 import scipy
-from .core import Problem,Result,Counter,Stop,canonical
+from .core import Problem,Result,Counter,Stop,canonical,Expression,Contract
 
 REGISTRY={}
 def register(kind,*methods):
@@ -17,12 +17,20 @@ def register(kind,*methods):
     return decorator
 
 def capabilities():
-    return {"python":sys.version.split()[0],"platform":platform.platform(),"numpy":np.__version__,
+    return {"version":importlib.metadata.version("aethernumerics"),"python":sys.version.split()[0],"platform":platform.platform(),"numpy":np.__version__,
             "scipy":scipy.__version__,"methods":[{"kind":k,"id":m} for k,m in sorted(REGISTRY)],
             "studio":all(importlib.util.find_spec(m) is not None for m in ("fastapi","uvicorn","matplotlib"))}
 
 def validate(problem):
-    p=Problem.model_validate(problem)
+    p=Problem.model_validate(problem.model_dump(mode="json",by_alias=True) if isinstance(problem,Problem) else problem)
+    from .expressions import compile_expression
+    def check(v):
+        if isinstance(v,Expression):compile_expression(v)
+        elif isinstance(v,Contract):
+            for name in type(v).model_fields:check(getattr(v,name))
+        elif isinstance(v,(tuple,list)):
+            for x in v:check(x)
+    check(p.inputs)
     if (p.kind,p.method.id) not in REGISTRY: raise ValueError("unsupported method/kind")
     return p
 
@@ -39,9 +47,12 @@ def solve(problem,*,cancel=None,progress=None):
         c.check()
         canonical(data)
     except Stop as exc:
-        data={"termination":exc.status,"acceptance":"rejected","warnings":(str(exc),)}
+        data={**exc.partial,"termination":exc.status,"acceptance":"rejected","warnings":(str(exc),)}
     except (ValueError,ArithmeticError,np.linalg.LinAlgError) as exc:
         data={"termination":"failed","acceptance":"rejected","warnings":(str(exc),)}
+    if p.kind=="dense" and any(hasattr(v,"re") for row in p.inputs.matrix for v in row):provenance["dtype"]="complex128"
+    provenance["method_requested"]=p.method.id
+    provenance["method_effective"]=p.method.id
     return Result(problem_digest=p.digest(),method=p.method.id,resources=c.report(),provenance=provenance,**data)
 
 from .methods import quadrature, approximation, differentiation, roots

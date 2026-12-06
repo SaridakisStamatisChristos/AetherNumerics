@@ -39,7 +39,7 @@ def attach_reference(p,data):
             if p.method.id=="second":expected=-math.sin(q["point"]);formula="-sin(x)"
             else:expected=math.cos(q["point"]);formula="cos(x)"
             value=out["value"]
-        elif id=="R01":value=out["root"];expected=math.sqrt(2);formula="positive sqrt(2)"
+        elif id=="R01":value=out["root"];expected=math.copysign(math.sqrt(2),value);formula="selected signed sqrt(2)"
         elif id=="R03":
             value=np.asarray(out["root"]);expected=np.full(2,math.copysign(math.sqrt(.5),value[0]));formula="selected circle-line intersection"
         elif id in ("L01","L02","L03","L04"):
@@ -49,7 +49,9 @@ def attach_reference(p,data):
         elif id.startswith("O"):
             x=np.asarray(out["times"])-q["t_span"][0];value=out["states"]
             if id=="O01":expected=np.exp(-x)[:,None];formula="exp(-t)"
-            elif id=="O02":expected=np.column_stack([np.cos(x),-np.sin(x)]);formula="cos(t), -sin(t)"
+            elif id=="O02":
+                expected=np.column_stack([np.cos(x),-np.sin(x)]);formula="cos(t), -sin(t)"
+                energy=.5*np.sum(np.asarray(value)**2,axis=1);out["energy"]=energy.tolist();diag["energy_drift_inf"]=float(np.max(abs(energy-.5)))
             elif id=="O03":expected=x[:,None];formula="y=t-t0"
             else:expected=np.exp(-np.outer(x,[1,100]));formula="two independent exponential modes"
         elif id=="D01":
