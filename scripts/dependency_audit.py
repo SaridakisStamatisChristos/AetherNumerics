@@ -8,7 +8,7 @@ import sys
 import datetime
 import zipfile
 import re
-from packaging.utils import canonicalize_name
+def canonicalize_name(name):return re.sub(r"[-_.]+","-",name).lower()
 
 out,sbom=map(Path,sys.argv[1:3])
 records=[];components=[]
