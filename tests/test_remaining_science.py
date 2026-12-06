@@ -11,7 +11,7 @@ def problem(kind,method,inputs,**kwargs):return {"id":"oracle","kind":kind,"meth
 def test_scalar_metamorphics():
     rng=np.random.default_rng(20261206)
     for i in range(100):
-        a,b=sorted(rng.uniform(-2,2,2));m=(a+b)/2
+        a,b=sorted(map(float,rng.uniform(-2,2,2)));m=(a+b)/2
         k=i%8;n=4
         q=problem("quadrature","gauss-legendre",{"function":{"expr":f"x**{k}"},"bounds":[a,b],"panels":n})
         r=solve(q);expected=(b**(k+1)-a**(k+1))/(k+1)
