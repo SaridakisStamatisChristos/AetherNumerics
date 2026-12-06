@@ -19,3 +19,15 @@ def test_edit_reference():
     assert s.diagnostics["reference_error_inf"]<r.diagnostics["reference_error_inf"]
     q["inputs"]["function"]["expr"]="x"
     assert solve(q).diagnostics["reference_status"].startswith("edited")
+
+def test_all_gallery_portable_roundtrip(tmp_path):
+    from aethernumerics import load_bundle
+    from aethernumerics.core import Problem
+    for p in gallery():
+        r=solve(p);root=r.export(tmp_path/p.id)
+        assert load_bundle(root).scientific_digest()==r.scientific_digest()
+        raw=p.model_dump(mode="json",by_alias=True)
+        raw["title"]="Edited "+p.id
+        edited=Problem.model_validate(raw)
+        assert edited.digest()==p.digest()
+        assert edited.presentation_digest()!=p.presentation_digest()

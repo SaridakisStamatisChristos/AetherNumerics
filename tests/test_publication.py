@@ -36,3 +36,25 @@ def test_cancel_animation(tmp_path):
         animate(r,target,frames=3,width=640,height=480,cancel=lambda:bool(calls),progress=lambda x:calls.append(x))
     assert not target.exists() and not list(tmp_path.iterdir())
     animate(r,target,frames=3,width=640,height=480);assert verify_frames(target,r)["frames"]==3
+
+def test_semantically_forged_publication(tmp_path):
+    import hashlib,zipfile
+    from aethernumerics.core import canonical
+    from aethernumerics.publishing import publish,verify_publication
+    r=solve(template("R01"))
+    root=publish(r,tmp_path/"pub",{"timeline":{"frames":3,"fps":3,"width":640,"height":480}})
+    timeline=json.loads((root/"timeline.json").read_bytes())
+    timeline["records"][1]["source_index"]=0
+    data=canonical(timeline)
+    (root/"timeline.json").write_bytes(data)
+    archive=root/"frames.zip"
+    with zipfile.ZipFile(archive) as z:members={n:z.read(n) for n in z.namelist()}
+    members["manifest.json"]=data
+    with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_STORED) as z:
+        for name,content in members.items():z.writestr(name,content)
+    manifest=json.loads((root/"publication.json").read_bytes())
+    for name in ("timeline.json","frames.zip"):
+        f=root/name
+        manifest["artifacts"][name]={"sha256":hashlib.sha256(f.read_bytes()).hexdigest(),"bytes":f.stat().st_size}
+    (root/"publication.json").write_bytes(canonical(manifest))
+    with pytest.raises(ValueError,match="observation mismatch"):verify_publication(root,r)
