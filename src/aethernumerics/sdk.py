@@ -43,3 +43,5 @@ def solve(problem,*,cancel=None,progress=None):
     return Result(problem_digest=p.digest(),method=p.method.id,resources=c.report(),provenance=provenance,**data)
 
 from .methods import quadrature, approximation, differentiation, roots
+
+from .methods import algebra, sparse

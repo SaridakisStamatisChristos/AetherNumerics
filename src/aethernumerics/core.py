@@ -91,9 +91,17 @@ class VectorRoot(Contract):
     initial: Vector
     scales: Vector | None = None
 
+class ComplexValue(Contract):
+    re: Real
+    im: Real
+
+Numeric = Real | ComplexValue
+NumericVector = Annotated[tuple[Numeric,...],Field(min_length=1,max_length=100000)]
+NumericMatrix = Annotated[tuple[NumericVector,...],Field(min_length=1,max_length=2048)]
+
 class Dense(Contract):
-    matrix: Matrix
-    rhs: Vector | Matrix | None = None
+    matrix: NumericMatrix
+    rhs: NumericVector | NumericMatrix | None = None
     structure: Literal["general","symmetric","hermitian","spd"] = "general"
     rcond: Annotated[Real,Field(ge=0)] | None = None
     @model_validator(mode="after")
