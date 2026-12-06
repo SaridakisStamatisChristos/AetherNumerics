@@ -1,6 +1,11 @@
+AetherNumerics
+Copyright 2026 AetherNumerics contributors
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
 AetherNumerics is an original numerical-analysis application using external Python numerical libraries.
 
-The application wheel does not bundle NumPy, SciPy, Pydantic, Matplotlib, FastAPI or FFmpeg binaries. Resolved dependency wheelhouses must retain original distribution licenses and notices, including native BLAS/runtime/font notices. Actual per-platform wheel metadata and SBOM are generated in qualification artifacts. Original application license is proposed Apache-2.0 and requires owner approval before release. No claim of completed bundled-dependency redistribution review is made.
+The application wheel does not bundle NumPy, SciPy, Pydantic, Matplotlib, FastAPI or FFmpeg binaries. Resolved dependency wheelhouses must retain original distribution licenses and notices, including native BLAS/runtime/font notices. Actual per-platform wheel metadata and SBOM are generated in qualification artifacts. The original application is licensed Apache-2.0 with owner authorization. No claim of completed bundled-dependency redistribution review is made.
 
 All packaged experiments use original analytic/synthetic data. FFmpeg/ffprobe are optional external executable dependencies and are not redistributed.
 Native qualification retains actual wheel hashes, extracted distribution notices, native/font asset inventories and exact-version PyPI advisory metadata. Advisory lookup is online during qualification only; offline operation cannot establish current vulnerability status. No binary-level or legal compatibility certification is implied.
