@@ -7,7 +7,7 @@
     "native": 47640622931,
     "conclusion": "success"
   },
-  "state": "FINAL_NATIVE_REQUESTED",
+  "state": "CODE_QUALIFIED",
   "requirements": [
     {
       "id": "F7.1",
@@ -60,5 +60,29 @@
     "reason": "extreme literal exceeded existing AST constant limit",
     "repair": "finite parameter instead; no grammar change"
   },
-  "merge": "requires user approval"
+  "merge": "user approved; documentation successor preserves qualified code",
+  "qualification": {
+    "commit": "a871923f5c28d6f3f9241aef91ef3d1d377aa290",
+    "scoped": {
+      "run": 47644735560,
+      "passed": 182,
+      "browser_deferred": 1
+    },
+    "native": {
+      "run": 47644735519,
+      "passed": 7,
+      "total": 7
+    },
+    "storage": {
+      "result_json_bytes": {
+        "legacy": 9860149,
+        "compact": 2003
+      },
+      "bundle_bytes": {
+        "legacy": 28192883,
+        "compact": 18334737
+      }
+    },
+    "native_trapezoid_seconds": 0.2827044505
+  }
 }

@@ -29,6 +29,16 @@
 
 The laboratory also supports checked NPZ/CSV input arrays, explicit trusted in-process callbacks, Runge/conditioning/derivative/heat refinement studies, and verified publication bundles. See [array contracts](docs/ARRAYS.md), [laboratories](docs/LABORATORIES.md), [publishing](docs/PUBLISHING.md), and [recovery](docs/RECOVERY.md).
 
+## Measured performance and compact evidence
+
+![Measured F6 latency and F7 bundle sizes](docs/assets/performance.svg)
+
+The F6 same-host paired benchmark on 100,000 sampled trapezoid points measured **173.67 ms** for the standard SDK (3.78× faster than baseline) and **90.52 ms** for repeated prepared binary solves (7.22× faster against the corresponding typed baseline). All compared scientific digests matched. Binary timing excludes one-time preparation. The separate F7 native benchmark measured 282.70 ms for the standard SDK, above the original 250 ms target; these are distinct benchmark runs, not guaranteed machine-independent latencies.
+
+F7 compact persistence reduced the measured full result JSON from 9,860,149 to 2,003 bytes and the complete checked bundle from 28,192,883 to 18,334,737 bytes (35.0% smaller). Eligible float64 vectors are linked to existing checked NPZ arrays, not discarded. Loading reconstructs the original scientific record and verifies its hashes, masks, metadata and CSV. Default v1 bundles remain unchanged; compact v2 requires the updated reader.
+
+[Paired benchmark evidence](https://github.com/SaridakisStamatisChristos/AetherNumerics/actions/runs/47640622930) · [F7 native evidence](https://github.com/SaridakisStamatisChristos/AetherNumerics/actions/runs/47644735519) · [Performance architecture](docs/F6-PERFORMANCE.md) · [Independent review repairs](docs/F7-INDEPENDENT-REVIEW.md)
+
 ## Quick start
 
 Python 3.11 or 3.12 recommended. No account, external model, GPU or cloud service is needed. The numerical core does not require the studio extras.
@@ -55,6 +65,27 @@ print(result.outputs["root"], result.diagnostics)
 result.export("results/root")
 ```
 
+### Reusable binary64 inputs and compact persistence
+
+```python
+import numpy as np
+from aethernumerics import prepare_arrays, solve, load_bundle
+
+x = np.linspace(0, 1, 100000)
+problem = prepare_arrays({
+    "id": "sampled",
+    "kind": "sampled_quadrature",
+    "method": {"id": "trapezoid"},
+    "inputs": {"nodes": x, "values": 2*x + 1},
+    "budget": {"max_iterations": 100000},
+})
+result = solve(problem)
+result.export("results/sampled-compact", compact=True)
+assert load_bundle("results/sampled-compact").scientific_digest() == result.scientific_digest()
+```
+
+Preparation snapshots supported sampled quadrature, interpolation and approximation inputs into immutable binary64 buffers. Ordinary SDK calls still accept the original portable problem formats. For CLI persistence, add `--compact` to `solve`; `export --format json` restores standalone JSON.
+
 ### Headless workflow
 
 ```bash
@@ -68,16 +99,20 @@ aethernumerics exchange verify portable
 
 ## Scientific assurance
 
-- Separate solver termination, numerical acceptance and analytic reference comparisons.
+- Separate solver termination, numerical acceptance and analytic reference comparisons; scalar roots use a fixed initial residual scale and distinguish adjacent floats from iteration exhaustion.
+- Eigenvector basis conditioning is checked separately from individual eigenpair residuals; ill-conditioned bases remain candidate-only.
 - Preserve observed trace identity; no fabricated intermediate solver steps.
-- Bounded expressions, resource estimates, cooperative cancellation and isolated studio workers.
+- Bounded expressions, named resource-limit diagnostics, cooperative cancellation and isolated studio workers.
+- Adaptive quadrature distinguishes integration warnings from unrelated warnings; malformed project entries cannot hide valid projects.
 - Distinguish machine-readable scientific digests from run and presentation identities.
 - Preserve failures in refinement studies and immutable result bundles.
 - Native Windows and Ubuntu qualification includes clean offline wheels, real Chromium, publishing, performance evidence and exact-version dependency advisories.
 
+**Latest code qualification:** F7 candidate `a871923` — 182 scoped tests passed (browser test deferred to native jobs), all seven native jobs passed. This is measured qualification evidence, not a claim that every original handoff criterion has been formally closed.
+
 [CI and native evidence](https://github.com/SaridakisStamatisChristos/AetherNumerics/actions) · [Acceptance ledger](evidence/ledger.json) · [Observed failures](evidence/failures.md)
 
-The figures above are original analytic illustrations, not application screenshots or measured performance results. Actual browser screenshots and native media probes are produced in the qualification artifacts.
+The architecture and laboratory figures are original analytic illustrations; the performance graphic uses the measured CI values cited above. They are not application screenshots. Actual browser screenshots and native media probes are produced in the qualification artifacts.
 
 ## Documentation
 
@@ -89,5 +124,5 @@ Original application code, documentation and original analytic assets are licens
 
 ## Roadmap
 
-A–F: numerical core, studio, publishing and initial qualification.  
+A–F: numerical core, studio, publishing and initial qualification. F6: compatible data-path optimization. F7: independent review repairs and optional compact persistence.  
 G–L: advanced precision, integration, sparse methods, nonlinear dynamics, PDE/FEM and research services. See the [master handoff](docs/MASTER-HANDOFF.md).

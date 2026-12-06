@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420" role="img" aria-labelledby="title desc">
+<title id="title">Measured numerical performance and storage</title><desc id="desc">F6 raw SDK 655.66 versus 173.67 milliseconds; binary prepared 653.31 versus 90.52 milliseconds. F7 complete bundle 28.19 versus 18.33 decimal megabytes.</desc>
+<rect width="1000" height="420" rx="18" fill="#101d2d"/>
+<g font-family="system-ui,Segoe UI,sans-serif" fill="#e9f2fa">
+<text x="34" y="40" font-size="24" font-weight="700">Measured performance &amp; compact evidence</text>
+<text x="34" y="65" font-size="14" fill="#a5bdce">100,000 sampled points · exact scientific digest parity</text>
+<text x="34" y="100" font-size="17" font-weight="600">F6 · paired solve latency (ms)</text>
+<g font-size="13"><text x="34" y="128">Raw baseline</text><text x="34" y="167">Optimized raw</text><text x="34" y="206">Typed baseline</text><text x="34" y="245">Prepared binary</text></g>
+<g fill="#7691a8"><rect x="174" y="113" width="295" height="20" rx="4"/><rect x="174" y="191" width="294" height="20" rx="4"/></g>
+<g fill="#36c8b3"><rect x="174" y="152" width="78.1" height="20" rx="4"/><rect x="174" y="230" width="40.7" height="20" rx="4"/></g>
+<g font-size="13"><text x="478" y="128">655.66</text><text x="261" y="167">173.67</text><text x="477" y="206">653.31</text><text x="224" y="245">90.52</text></g>
+<text x="34" y="285" font-size="19" font-weight="700" fill="#36c8b3">3.78× raw · 7.22× prepared</text>
+<text x="34" y="310" font-size="12" fill="#a5bdce">Prepared timing excludes one-time preparation.</text>
+<path d="M555 92V334" stroke="#385064"/>
+<text x="580" y="100" font-size="17" font-weight="600">F7 · full bundle (MB)</text>
+<text x="580" y="130" font-size="13">Default v1</text><rect x="580" y="140" width="318" height="24" rx="4" fill="#7691a8"/><text x="908" y="157" font-size="13">28.19</text>
+<text x="580" y="191" font-size="13">Compact v2</text><rect x="580" y="201" width="206.8" height="24" rx="4" fill="#36c8b3"/><text x="797" y="218" font-size="13">18.33</text>
+<text x="580" y="265" font-size="19" font-weight="700" fill="#36c8b3">35.0% smaller</text>
+<text x="580" y="290" font-size="13" fill="#a5bdce">Result JSON: 9.86 MB → 2.00 kB</text><text x="580" y="311" font-size="12" fill="#a5bdce">Full scientific record restored on load.</text>
+<path d="M34 347H966" stroke="#385064"/><text x="34" y="373" font-size="12" fill="#a5bdce">F6 paired CI 47640622930 · F7 native CI 47644735519 · decimal MB/kB</text>
+<text x="34" y="393" font-size="12" fill="#a5bdce">Separate F7 native standard solve: 282.70 ms; 250 ms target not universally met.</text></g></svg>
