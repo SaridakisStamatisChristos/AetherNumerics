@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const token=document.querySelector('meta[name="numerics-token"]').content;
-let variantRules={},variantValues={};
+let variantRules={},variantValues={},studyId=null;
 let problem=null, result=null, resultId=null, job=null, capabilities=[], examples=[], saved=false, theme="paper", undo=[],redo=[], plotUrl=null, generation=0, views={}, currentView="overview", page=0, selected=null, zoom=null, plotState=null, timer=null, study=null;
 const clone=x=>JSON.parse(JSON.stringify(x));
 async function api(path,method="GET",body=null){
@@ -13,7 +13,7 @@ async function api(path,method="GET",body=null){
 }
 function message(text=""){ $("message").textContent=text; }
 function status(text){$("status").textContent=text;}
-function setButtons(){ $("cancel").disabled=!job;$("run").disabled=!!job||!problem;$("compare").disabled=!!job||!problem; for(const id of ["csv","npz","json","svg"])$(id).disabled=!resultId; }
+function setButtons(){ $("publish").disabled=!!job||!resultId;$("publish-study").disabled=!!job||!studyId;$("png").disabled=!resultId; $("cancel").disabled=!job;$("run").disabled=!!job||!problem;$("compare").disabled=!!job||!problem; for(const id of ["csv","npz","json","svg"])$(id).disabled=!resultId; }
 function changed(){if(result)status("Stale · problem edited");$("raw").value=JSON.stringify(problem,null,2);$("title").textContent=problem.title||problem.id;}
 function remember(){undo.push(clone(problem));if(undo.length>50)undo.shift();redo=[];}
 function choose(p,isSaved=false){if(job){message("Cancel the active run before switching projects.");return;}problem=clone(p);saved=isSaved;undo=[];redo=[];result=null;resultId=null;generation++;views={};currentView="overview";$("view").replaceChildren(new Option("Scientific plate","overview"));$("interactive").hidden=true;$("frame").disabled=true;$("play").disabled=true;stopPlay();if(plotUrl)URL.revokeObjectURL(plotUrl);$("figure").hidden=true;$("empty").hidden=false;$("diagnostics").replaceChildren();$("rows").replaceChildren();$("field").replaceChildren();status("Ready");message();inspector();setButtons();}
@@ -87,9 +87,9 @@ $("interactive").onclick=e=>{if(!plotState)return;const rect=e.currentTarget.get
  for(const p of plotState.hit){const d=(p.x-x)**2+(p.y-y)**2;if(d<dist&&p.field){best=p;dist=d;}}
  if(best&&Array.isArray(result.outputs[best.field])){$("field").value=best.field;page=Math.floor(best.index/100);selected={field:best.field,index:best.index};fillTable();drawPreview();}
 };
-async function plot(){if(!resultId)return;if(currentView!=="overview"){drawPreview();return;}const r=await api("/results/"+resultId+"/figure?theme="+theme);if(plotUrl)URL.revokeObjectURL(plotUrl);plotUrl=URL.createObjectURL(await r.blob());$("figure").src=plotUrl;$("figure").hidden=false;$("empty").hidden=true;}
-async function finish(record){if(record.study_id){await finishStudy(record);return;}resultId=record.result_id;if(!resultId){message(record.message||record.state);status(record.state);return;}result=await (await api("/results/"+resultId+"/artifact/result.json")).json();diagnostics(result);setupViews();$("field").replaceChildren();for(const [k,v] of Object.entries(result.outputs)){if(Array.isArray(v)){const op=document.createElement("option");op.value=k;op.textContent=k;$("field").append(op);}}fillTable();await plot();let stale=false;try{const v=await (await api("/validate","POST",problem)).json();stale=v.digest!==result.problem_digest;}catch{stale=true;}status(stale?"Stale · "+result.acceptance:result.termination+" · "+result.acceptance);message((result.warnings||[]).join("\n"));}
-async function runJob(path,payload){if(job||!problem)return;try{message();status("Running");const rec=await (await api(path,"POST",payload)).json();job=rec.id;setButtons();while(job){const r=await (await api("/jobs/"+job)).json();if(!["running","cancelling"].includes(r.state)){job=null;await finish(r);break;}await new Promise(resolve=>setTimeout(resolve,300));}}catch(e){message(e.message);status("Error");}finally{job=null;setButtons();}}
+async function plot(){if(!resultId)return;if(currentView!=="overview"){drawPreview();return;}const r=await api("/results/"+resultId+"/figure?theme="+theme+"&view="+encodeURIComponent(currentView));if(plotUrl)URL.revokeObjectURL(plotUrl);plotUrl=URL.createObjectURL(await r.blob());$("figure").src=plotUrl;$("figure").hidden=false;$("empty").hidden=true;}
+async function finish(record){if(record.publication_id){await finishPublication(record);return;}if(record.study_id){await finishStudy(record);return;}resultId=record.result_id;if(!resultId){message(record.message||record.state);status(record.state);return;}result=await (await api("/results/"+resultId+"/artifact/result.json")).json();diagnostics(result);setupViews();$("field").replaceChildren();for(const [k,v] of Object.entries(result.outputs)){if(Array.isArray(v)){const op=document.createElement("option");op.value=k;op.textContent=k;$("field").append(op);}}fillTable();await plot();let stale=false;try{const v=await (await api("/validate","POST",problem)).json();stale=v.digest!==result.problem_digest;}catch{stale=true;}status(stale?"Stale · "+result.acceptance:result.termination+" · "+result.acceptance);message((result.warnings||[]).join("\n"));}
+async function runJob(path,payload){if(job||!problem)return;try{message();status("Running");const rec=await (await api(path,"POST",payload)).json();job=rec.id;setButtons();while(job){const r=await (await api("/jobs/"+job)).json();if(r.progress)status("Rendering "+r.progress.completed+" / "+r.progress.total);if(!["running","cancelling"].includes(r.state)){job=null;await finish(r);break;}await new Promise(resolve=>setTimeout(resolve,300));}}catch(e){message(e.message);status("Error");}finally{job=null;setButtons();}}
 $("run").onclick=()=>runJob("/jobs",problem);
 $("cancel").onclick=async()=>{try{if(job)await api("/jobs/"+job+"/cancel","POST",{});}catch(e){message(e.message);}};
 async function download(name,path){try{const r=await api(path),url=URL.createObjectURL(await r.blob()),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){message(e.message);}}
@@ -97,7 +97,7 @@ for(const [button,name] of [["csv","table.csv"],["npz","arrays.npz"],["json","re
 $("svg").onclick=()=>download("figure.svg","/results/"+resultId+"/figure?theme="+theme);
 $("theme").onclick=()=>{theme=theme==="paper"?"dark":"paper";document.body.classList.toggle("dark",theme==="dark");plot().catch(e=>message(e.message));};
 async function finishStudy(record){
- study=await (await api("/studies/"+record.study_id)).json();$("study-export").disabled=false;
+ studyId=record.study_id;study=await (await api("/studies/"+record.study_id)).json();$("study-export").disabled=false;
  const rows=study.rows.map(row=>row.level+"  |  "+(row.error===null?"FAILED · "+row.failure:row.error.toExponential(6)));
  $("study-rows").textContent="Observed slope: "+(study.slope===null?"undefined":study.slope.toFixed(5))+"\nNorm: "+study.norm+" · "+study.failure_count+" failed levels\n"+rows.join("\n");
  const pts=study.rows.map((r,i)=>[study.h[i],r.error]).filter(([h,e])=>h>0&&e>0);
@@ -109,4 +109,20 @@ $("compare").onclick=()=>{try{const levels=$("sweep-levels").value.split(",").ma
  runJob("/experiments",{base:problem,parameter:$("sweep-parameter").value,levels,reference:ref?Number(ref):null,norm:$("sweep-norm").value,refinement:$("sweep-refinement").value,slope_window:[0,levels.length]});
 }catch(e){message(e.message);}};
 $("study-export").onclick=()=>{if(study){const u=URL.createObjectURL(new Blob([JSON.stringify(study,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="experiment.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}};
+function publicationPlan(){
+ const [width,height]=$("pub-size").value.split("x").map(Number);
+ return {timeline:{frames:Number($("pub-frames").value),fps:Number($("pub-fps").value),width,height,theme},encode_video:$("pub-video").checked};
+}
+$("publish").onclick=()=>runJob("/results/"+resultId+"/publish",publicationPlan());
+$("publish-study").onclick=()=>runJob("/studies/"+studyId+"/publish",publicationPlan());
+$("png").onclick=()=>{ $("publication-controls").open=true;message("Publish a result to export the verified full-HD PNG plate, portrait and contact sheet.");$("publish").focus();};
+async function finishPublication(record){
+ const ident=record.publication_id,m=await (await api("/publications/"+ident)).json();
+ const root=$("publication-files");root.replaceChildren();
+ const text=document.createElement("p");text.textContent="Verified publication · "+m.source_kind+" · "+m.result_digest.slice(0,16);root.append(text);
+ for(const name of ["publication.json",...Object.keys(m.artifacts)]){
+  const button=document.createElement("button");button.textContent=name;button.onclick=()=>download(name,"/publications/"+ident+"/artifact/"+name);root.append(button);
+ }
+ status("Publication completed");message(m.caption);
+}
 init();

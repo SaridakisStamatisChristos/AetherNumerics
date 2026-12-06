@@ -5,6 +5,15 @@ from .core import Problem
 from .sdk import solve
 
 def main():
+    if len(sys.argv)==5 and sys.argv[1] in ("--publish","--publish-study"):
+        from .publishing import PublicationPlan,publish,study_result
+        from .storage import load_bundle
+        from .experiments import write_atomic
+        source=Path(sys.argv[2]);config=Path(sys.argv[3]);out=Path(sys.argv[4])
+        p=PublicationPlan.model_validate_json(config.read_bytes())
+        r=study_result(source) if sys.argv[1]=="--publish-study" else load_bundle(source)
+        publish(r,out,p,progress=lambda state:write_atomic(config.parent/"progress.json",state))
+        return 0
     if len(sys.argv)==4 and sys.argv[1]=="--compare":
         from .experiments import ExperimentPlan,compare
         plan=ExperimentPlan.model_validate_json(Path(sys.argv[2]).read_bytes())

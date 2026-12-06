@@ -168,12 +168,41 @@ def create_app(workspace,port=8777,token=None):
         if name not in ("result.json","arrays.npz","arrays.json","table.csv","manifest.json"):raise error(400,"invalid_artifact","artifact not allowed")
         f=result_path(ident)/name
         return FileResponse(f,filename=name)
+    def publication_path(ident):
+        if not JOB.fullmatch(ident):raise error(400,"invalid_id","invalid publication id")
+        p=jobs.publications/ident
+        if p.is_symlink() or not p.is_dir():raise error(404,"not_found","publication not found")
+        from ..publishing import verify_publication
+        try:m=verify_publication(p)
+        except (ValueError,OSError,KeyError):raise error(409,"corrupt_publication","publication integrity check failed")
+        return p,m
+    @app.post("/api/v1/results/{ident}/publish",status_code=202)
+    def start_publish(ident:str,raw:dict):
+        p=result_path(ident)
+        try:return jobs.start_publication(p,raw)
+        except ValueError as exc:raise error(422,"invalid_publication",str(exc))
+        except RuntimeError as exc:raise error(409,"busy",str(exc))
+    @app.post("/api/v1/studies/{ident}/publish",status_code=202)
+    def publish_study(ident:str,raw:dict):
+        if not JOB.fullmatch(ident):raise error(400,"invalid_id","invalid study id")
+        root=jobs.studies/ident
+        if root.is_symlink() or not root.is_dir():raise error(404,"not_found","study not found")
+        try:return jobs.start_publication(root,raw,study=True)
+        except ValueError as exc:raise error(422,"invalid_publication",str(exc))
+        except RuntimeError as exc:raise error(409,"busy",str(exc))
+    @app.get("/api/v1/publications/{ident}")
+    def publication(ident:str):return publication_path(ident)[1]
+    @app.get("/api/v1/publications/{ident}/artifact/{name}")
+    def publication_artifact(ident:str,name:str):
+        p,m=publication_path(ident)
+        if name!="publication.json" and name not in m["artifacts"]:raise error(400,"invalid_artifact","artifact not allowed")
+        return FileResponse(p/name,filename=name)
     @app.get("/api/v1/results/{ident}/figure")
-    def plot(ident:str,theme:str="paper"):
+    def plot(ident:str,theme:str="paper",view:str="overview"):
         from ..render import figure
         import io
         r=load_bundle(result_path(ident))
-        try:fig=figure(r,{"theme":theme,"width":1280,"height":720})
+        try:fig=figure(r,{"theme":theme,"width":1280,"height":720,"view":view})
         except ValueError as exc:raise error(422,"invalid_render",str(exc))
         buf=io.BytesIO();fig.savefig(buf,format="svg",metadata={"Date":None});fig.clear()
         return Response(buf.getvalue(),media_type="image/svg+xml")
