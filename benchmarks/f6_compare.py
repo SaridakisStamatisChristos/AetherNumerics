@@ -19,17 +19,21 @@ ROOT=Path(__file__).resolve().parents[1]
 def worker():
     import numpy as np
     import scipy
+    import aethernumerics
     from aethernumerics import solve,validate
+    expected_root=Path(os.environ["F6_SOURCE_ROOT"]).resolve()/"src"
+    assert Path(aethernumerics.__file__).resolve().is_relative_to(expected_root),aethernumerics.__file__
     x=np.linspace(0,1,100000);y=2*x+1
     p={"id":"bench","kind":"sampled_quadrature","method":{"id":"trapezoid"},"inputs":{"nodes":x.tolist(),"values":y.tolist()},"budget":{"max_iterations":100000}}
     expected=np.diff(x)*(y[1:]/2+y[:-1]/2)
-    prepared=validate(p)
+    t=time.perf_counter_ns();prepared=validate(p);validate_seconds=(time.perf_counter_ns()-t)/1e9
     try:
         from aethernumerics import prepare_arrays
     except ImportError:
-        binary=prepared
+        binary=prepared;binary_prepare_seconds=None
     else:
-        binary=prepare_arrays(p)
+        t=time.perf_counter_ns();binary=prepare_arrays(prepared);binary_prepare_seconds=(time.perf_counter_ns()-t)/1e9
+    print(json.dumps({"validate_seconds":validate_seconds,"binary_prepare_seconds":binary_prepare_seconds,"source":str(Path(aethernumerics.__file__).resolve()),"numpy":np.__version__,"scipy":scipy.__version__}),flush=True)
     def run(q):
         start=time.perf_counter_ns();r=solve(q);seconds=(time.perf_counter_ns()-start)/1e9
         assert r.acceptance!="rejected" and abs(r.outputs["value"]-2)<1e-12
@@ -56,8 +60,10 @@ def main():
     results={mode:{k:[] for k in roots} for mode in ("raw","prepared","binary")}
     try:
         for name,root in roots.items():
-            env=os.environ.copy();env["PYTHONPATH"]=str(root/"src")
+            env=os.environ.copy();env["PYTHONPATH"]=str(root/"src");env["F6_SOURCE_ROOT"]=str(root)
             children[name]=subprocess.Popen([sys.executable,str(Path(__file__).resolve()),"--worker"],cwd=root,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
+        setup={n:json.loads(p.stdout.readline()) for n,p in children.items()}
+        assert setup["baseline"]["numpy"]==setup["candidate"]["numpy"] and setup["baseline"]["scipy"]==setup["candidate"]["scipy"]
         def run(name,mode):
             p=children[name];p.stdin.write(mode+"\n");p.stdin.flush()
             return json.loads(p.stdout.readline())
@@ -77,7 +83,7 @@ def main():
                            "target_met":med["candidate"]<.25,"raw_seconds":record}
         report={"baseline":BASE,"candidate":subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
                 "workload":{"nodes":100000,"values":"2*x+1","warmups":5,"samples":a.samples},"platform":platform.platform(),"python":sys.version,
-                "binary_scope":"candidate prepared binary snapshot vs baseline validated Problem; both preparation costs excluded","same_host":True,"hash_parity":"all timed and warmup results matched","summary":summary}
+                "binary_scope":"candidate prepared binary snapshot vs baseline validated Problem; both preparation costs excluded","preparation":setup,"same_host":True,"hash_parity":"all timed and warmup results matched","summary":summary}
         a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(json.dumps(report,indent=2))
     finally:
         for p in children.values():

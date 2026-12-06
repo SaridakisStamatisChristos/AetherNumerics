@@ -1,7 +1,7 @@
 {
   "schema": "numerics.qualification/v1",
-  "reason": "Full A1–F5 requirement audit: structural validation, grid correctness, provenance, fields, installed schemas, browser parity and installer/benchmark closure",
-  "scoped_predecessor": "1a74d878f2722a0ac55cd04034e64ef5635f1c5d",
-  "scoped_run": 47638010881,
+  "reason": "F6 compatible numerical data-path optimization and binary snapshot qualification",
+  "scoped_predecessor": "e8c1846747a7c8050fd50a5d403b93aa2b65584f",
+  "scoped_run": 47640410195,
   "release": "UNVERIFIED"
 }

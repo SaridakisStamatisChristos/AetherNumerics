@@ -1,0 +1,30 @@
+{
+  "schema": "numerics.f6/v1",
+  "baseline": "9c845dc0d226878fb87ca1528504773f91a95da7",
+  "state": "FINAL_REQUALIFICATION_PENDING",
+  "implementation": [
+    "strict homogeneous float vector fast path",
+    "finite JSON checks without repeated formatting",
+    "derive original digest once",
+    "immutable binary64 snapshots for sampled quadrature/interpolation/Chebyshev",
+    "legacy provenance and digest parity"
+  ],
+  "latest_scoped": {
+    "commit": "e8c1846747a7c8050fd50a5d403b93aa2b65584f",
+    "run": 47640410195,
+    "passed": 156,
+    "browser_deferred": 1
+  },
+  "paired_failure": {
+    "run": 47640410207,
+    "cause": "mismatched raw versus typed preparation semantics",
+    "repair": "binary prepare from same validated input; explicit import root check"
+  },
+  "hard_gates": [
+    "exact scientific digests and complete observations",
+    "schema and invalid-input parity",
+    "native packaging/browser matrix",
+    "same-host 100k sampled trapezoid target with preparation excluded only in explicitly labeled binary mode"
+  ],
+  "merge": "not authorized"
+}
