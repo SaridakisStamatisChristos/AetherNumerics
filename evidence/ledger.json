@@ -600,7 +600,7 @@
     "Owner authorized license choice and graphical README; Apache-2.0 applied. No merge or release performed."
   ],
   "qualification": {
-    "state": "FINAL_SCOPED_PENDING",
+    "state": "FINAL_NATIVE_PENDING",
     "previous_native": {
       "commit": "ff2a1b9640606ec5c99dc7a414b7acd5a8a0bc79",
       "run": 47625636515,
@@ -608,11 +608,11 @@
       "total": 7
     },
     "latest_scoped": {
-      "commit": "95235eb1fbd6279e9acd4f6eeffa677b4c1d8419",
-      "run": 47631051793,
-      "passed": 114,
+      "commit": "51d8a9d6bae52fe049295c7a1b07e08ad2a5cdf8",
+      "run": 47631276476,
+      "passed": 116,
       "browser_deferred": 1
     },
-    "remaining": "Exact successor qualification, all plot/animation visual inspections and per-criterion reconciliation."
+    "remaining": "Exact final candidate native jobs and individual scientific acceptance reconciliation. Human visual inspection and external native consumer tests remain unverified."
   }
 }

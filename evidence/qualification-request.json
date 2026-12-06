@@ -1,7 +1,7 @@
 {
   "schema": "numerics.qualification/v1",
-  "reason": "Requalify ASGI/test dependency security remediation; preserve fail-closed advisory scan",
-  "predecessor": "b79d244057a156157ce7c2110c7d564d396158a4",
-  "failed_run": 47624660959,
+  "reason": "Final consolidated A–F closure with Apache-2.0, graphics and native installed CLI verification",
+  "scoped_predecessor": "51d8a9d6bae52fe049295c7a1b07e08ad2a5cdf8",
+  "scoped_run": 47631276476,
   "release": "UNVERIFIED"
 }

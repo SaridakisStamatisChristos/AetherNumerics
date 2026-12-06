@@ -84,7 +84,7 @@ def plot_series(result,view):
         if v.ndim!=2 or not v.size:raise ValueError("empty trajectory")
         if view=="phase":
             if v.shape[1]<2:raise ValueError("phase plot requires two states")
-            return [series(v[:,0],v[:,1],"state 0 / state 1","states")]
+            return [series(v[:,0],v[:,1],"state 0 / state 1","states" if "states" in o else "accepted_states")]
         z=[series(t,v[:,j],"state "+str(j),"states" if "states" in o else "accepted_states") for j in range(v.shape[1])]
         if "reference_values" in o:
             ref=np.asarray(o["reference_values"])
@@ -173,7 +173,10 @@ def figure(result,spec=None):
             lo,hi=float(z.min()),float(z.max());pad=max((hi-lo)*.05,1e-12);ax.set_ylim(lo-pad,hi+pad)
             ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"solution"));ax.set_title(f"Recorded time {t[i]:.6g}",color=fg)
     elif "accepted_times" in o:
-        t=np.asarray(o.get("times",o["accepted_times"]));z=np.asarray(o.get("states",o.get("accepted_states")))
+        accepted=spec.frame is not None and kind=="observed_accepted_steps"
+        t=np.asarray(o["accepted_times"] if accepted else o.get("times",o["accepted_times"]))
+        z=np.asarray(o["accepted_states"] if accepted else o.get("states",o.get("accepted_states")))
+        if accepted:ref=None
         i=len(t) if spec.frame is None else min(spec.frame+1,len(t))
         for j in range(z.shape[1] if z.ndim==2 else 0):
             ax.plot(t[:i],z[:i,j],label=f"state {j}")

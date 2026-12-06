@@ -15,3 +15,5 @@ Tests in tests/test_af_acceptance_boundaries.py cover A2–A5, B2–B5, C1–C5,
 Unverified: exhaustive cross-field JSON schema equivalence (not all numerical relations are expressible in portable JSON Schema), visual inspection of all frames and plot families, actual neighbor application consumers (neutral exchange only), full public third-party wheelhouse redistribution review. The handoff does not require claiming a native neighbor integration without evidence. G–L untouched.
 
 Publishing integrity and killed-worker recovery were strengthened in 95235eb1. Scoped CI 47631051793 on that exact revision: 114 passed, 1 browser deferred. Graphics and Apache-2.0 packaging were included. New partial-trajectory rendering and all-gallery scientific edit coverage require successor qualification.
+
+Scoped run 47631276476 on 51d8a9d6: 116 passed, 1 browser deferred. All 22 gallery scientific edits and roundtrips passed. Final successor adds single-sample accepted-step animation coverage, license metadata/content checks in clean wheels, and installed CLI publication/lab smoke. Exact final native qualification requested; no release claim.

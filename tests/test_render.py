@@ -36,3 +36,13 @@ def test_partial_trajectory_publication(tmp_path):
     render(r,{"width":640,"height":480},tmp_path/"partial.png")
     dest=animate(r,tmp_path/"partial",frames=3,fps=3,width=640,height=480)
     assert verify_frames(dest,r)["source_kind"]=="observed_accepted_steps"
+
+def test_single_requested_sample_animation_uses_accepted_steps():
+    from aethernumerics.render import figure,frame_sequence
+    p=template("O01").model_dump(mode="json",by_alias=True)
+    p["method"]["id"]="rk45";p["inputs"]["sampling"]=[0]
+    r=solve(p);kind,count=frame_sequence(r)
+    assert kind=="observed_accepted_steps" and count>1
+    fig=figure(r,{"width":640,"height":480,"frame":count-1})
+    try:assert list(fig.axes[0].lines[0].get_xdata())==r.outputs["accepted_times"]
+    finally:fig.clear()
