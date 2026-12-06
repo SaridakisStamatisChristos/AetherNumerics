@@ -100,7 +100,7 @@ def create_app(workspace,port=8777,token=None):
         return HTMLResponse(body,headers={"Cache-Control":"no-store","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"})
     @app.get("/assets/{name}")
     def asset(name:str):
-        if name not in ("studio.js","style.css"):raise error(404,"not_found","asset not found")
+        if name not in ("studio.js","plots.js","style.css"):raise error(404,"not_found","asset not found")
         return Response(static.joinpath(name).read_bytes(),media_type="text/javascript" if name.endswith(".js") else "text/css")
     @app.get("/api/v1/capabilities")
     def caps():return capabilities()
@@ -135,6 +135,21 @@ def create_app(workspace,port=8777,token=None):
         p=parse(raw)
         try:return jobs.start(p)
         except RuntimeError as exc:raise error(409,"busy",str(exc))
+    @app.post("/api/v1/experiments",status_code=202)
+    def experiment(raw:dict):
+        try:return jobs.start_comparison(ExperimentPlan.model_validate(raw))
+        except ValueError as exc:raise error(422,"invalid_experiment",str(exc))
+        except RuntimeError as exc:raise error(409,"busy",str(exc))
+    @app.get("/api/v1/studies/{ident}")
+    def study(ident:str):
+        if not JOB.fullmatch(ident):raise error(400,"invalid_id","invalid study id")
+        root=jobs.studies/ident
+        if not root.is_dir() or root.is_symlink():raise error(404,"not_found","study not found")
+        from ..experiments import verify_study
+        try:
+            plan=json.loads((root/"plan.json").read_bytes())["plan"]
+            return verify_study(root,plan)
+        except (ValueError,OSError,KeyError):raise error(409,"corrupt_study","study integrity verification failed")
     @app.get("/api/v1/jobs/{ident}")
     def status(ident:str):return job_record(ident)
     @app.post("/api/v1/jobs/{ident}/cancel")

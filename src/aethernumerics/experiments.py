@@ -137,3 +137,31 @@ def compare(plan,*,out=None,resume=False,cancel=None,progress=None):
             "failure_count":sum(e is None for e in errors)}
     if root is not None:write_atomic(root/"experiment.json",result)
     return result
+
+
+def verify_study(root,plan):
+    """Validate identities and child manifests before publishing a completed study."""
+    import json
+    root=Path(root);p=ExperimentPlan.model_validate(plan)
+    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__}}
+    if (root/"plan.json").read_bytes()!=canonical(contract):raise ValueError("study plan mismatch")
+    identity=hashlib.sha256(canonical(contract)).hexdigest()
+    f=root/"experiment.json"
+    if f.is_symlink() or f.stat().st_size>128*1024*1024:raise ValueError("invalid study result")
+    study=json.loads(f.read_bytes())
+    combinations=list(product(*(a.levels for a in p.resolved_axes())))
+    if study.get("identity")!=identity or len(study["rows"])!=len(combinations):raise ValueError("study identity mismatch")
+    for row,levels in zip(study["rows"],combinations):
+        key=hashlib.sha256(canonical({"identity":identity,"levels":list(levels)})).hexdigest()
+        if row.get("key")!=key or row["levels"]!=list(levels):raise ValueError("study child identity mismatch")
+        if "result" in row:
+            result=load_bundle(root/key)
+            if result.model_dump(mode="json",by_alias=True)!=row["result"]:raise ValueError("study child result mismatch")
+            raw=p.base.model_dump(mode="json",by_alias=True)
+            for axis,value in zip(p.resolved_axes(),levels):
+                existing=raw["inputs"][axis.parameter]
+                raw["inputs"][axis.parameter]=int(value) if type(existing) is int and value.is_integer() else value
+            if result.problem_digest!=Problem.model_validate(raw).digest():raise ValueError("study child problem mismatch")
+        elif "failure" not in row:raise ValueError("missing study result or failure")
+    if study["failure_count"]!=sum(row["error"] is None for row in study["rows"]):raise ValueError("study failure count mismatch")
+    return study
