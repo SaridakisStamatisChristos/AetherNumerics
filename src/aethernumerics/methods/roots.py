@@ -20,12 +20,16 @@ def scalar_root(p,c):
             exc.partial={"outputs":{"evaluations":history,"brackets":brackets},"trace":{"kind":"observed_before_failure","observed":True,"completeness":"partial"}}
             raise
         history.append([float(x),v]);return v
-    def result(x,converged,why):
-        residual=abs(f(x))
+    def result(x,converged,why,observed=None):
+        residual=abs(f(x) if observed is None else observed)
+        width=None
+        if m in ("bisection","safeguarded") and q.bracket:
+            width=0. if residual==0 else b-a
+            if not math.isfinite(width):width=None
         # Scalar reference scale is deliberately 0 for F(x)=0; absolute residual gate.
         accepted=converged and residual<=t.residual_atol
         return outcome({"root":float(x),"evaluations":history,"brackets":brackets},
-                       {"residual":residual,"residual_tolerance":t.residual_atol,"reason":why,"continuity_assumption":list(q.assumptions),"bracket_width":float(b-a) if m in ("bisection","safeguarded") and q.bracket else None},
+                       {"residual":residual,"residual_tolerance":t.residual_atol,"reason":why,"continuity_assumption":list(q.assumptions),"bracket_width":width,"bracket_width_status":"unrepresentable" if width is None and m in ("bisection","safeguarded") else "available" if width is not None else "not_exposed"},
                        {"kind":"observed_brackets" if m in ("bisection","safeguarded") else "function_evaluations","observed":True,"completeness":"complete"},
                        termination="converged" if converged else "max_iterations",acceptance="residual_accepted" if accepted else "rejected")
     if m in ("bisection","brent","safeguarded"):
@@ -33,8 +37,8 @@ def scalar_root(p,c):
         a,b=q.bracket
         if a>=b:fail("ordered bracket required")
         fa,fb=f(a),f(b)
-        if fa==0:return result(a,True,"exact endpoint")
-        if fb==0:return result(b,True,"exact endpoint")
+        if fa==0:return result(a,True,"exact endpoint",fa)
+        if fb==0:return result(b,True,"exact endpoint",fb)
         if not opposite(fa,fb):fail("no sign change; existence unresolved")
         if m=="brent":
             effective=max(t.x_rtol,4*np.finfo(float).eps)
@@ -50,7 +54,7 @@ def scalar_root(p,c):
         x=a/2+b/2
         for _ in range(c.budget.max_iterations):
             c.check(iterations=1)
-            midpoint=a/2+b/2
+            midpoint=a+(b-a)/2 if math.isfinite(b-a) else a/2+b/2
             x=midpoint
             if df:
                 fm=f(midpoint);grad=df(midpoint)
@@ -59,20 +63,20 @@ def scalar_root(p,c):
                     # Keep bracket contraction bounded by requiring interior central half.
                     if a+(midpoint-a)/2<trial<b-(b-midpoint)/2:x=trial
             fx=f(x);brackets.append([a,b,x,fx])
-            if fx==0:return result(x,True,"exact evaluation")
-            if x==a or x==b:return result(x,False,"adjacent float endpoints")
+            if fx==0:return result(x,True,"exact evaluation",fx)
+            if x==a or x==b:return result(x,False,"adjacent float endpoints",fx)
             if opposite(fa,fx):b,fb=x,fx
             else:a,fa=x,fx
             if (b-a)<=t.x_atol+t.x_rtol*abs(x) and abs(fx)<=t.residual_atol:
-                return result(x,True,"bracket tolerance")
-        return result(x,False,"iteration limit")
+                return result(x,True,"bracket tolerance",fx)
+        return result(x,False,"iteration limit",fx)
     if q.initial is None:fail("initial guess required")
     df=scalar_eval(q.derivative,c) if q.derivative else None
     x=q.initial
     for _ in range(c.budget.max_iterations):
         c.check(iterations=1)
         fx=f(x)
-        if fx==0:return result(x,True,"exact evaluation")
+        if fx==0:return result(x,True,"exact evaluation",fx)
         if df:grad=df(x)
         else:
             h=math.sqrt(np.finfo(float).eps)*max(1.,abs(x))
@@ -96,17 +100,27 @@ def vector_root(p,c):
     if any(len(s.variables)!=n for s in q.functions):fail("function arity mismatch")
     xscales=np.ones(n) if q.variable_scales is None else np.asarray(q.variable_scales)
     if xscales.shape!=(n,) or np.any(xscales<=0):fail("positive variable scales required")
-    history=[]
-    def raw(x):return np.array([f(*x) for f in funcs])
+    history=[];points=[]
+    from .common import finite
+    def raw(x):return finite([f(*x) for f in funcs])
     def fun(x):
         c.backend_checkpoint()
-        r=raw(x)/scales
-        history.append(infnorm(r));return r
+        c.check(memory=n*n*32+(len(history)+1)*(n+1)*16)
+        r=finite(raw(x)/scales)
+        history.append(infnorm(r));points.append(arr(x));return r
+    effective=max(p.tolerances.x_rtol,np.finfo(float).eps)
+    diag=finite(1/xscales)
     c.check(memory=n*n*32)
-    r=root(fun,q.initial,method="hybr",options={"maxfev":c.budget.max_evaluations,"xtol":max(p.tolerances.x_rtol,np.finfo(float).eps),"diag":1/xscales})
-    residual=raw(r.x);rn=infnorm(residual/scales)
-    return outcome({"root":arr(r.x),"residual":arr(residual),"residual_history":history},
-                   {"scaled_residual":rn,"residual_scales":arr(scales),"variable_scales":arr(xscales),"backend_message":str(r.message),"backend_function_calls":int(r.nfev),"iteration_count":"not exposed by hybr"},
+    try:
+        r=root(fun,q.initial,method="hybr",options={"maxfev":c.budget.max_evaluations,"xtol":effective,"diag":diag})
+        residual=raw(r.x);rn=infnorm(residual/scales)
+    except Stop as exc:
+        exc.partial={"outputs":{"residual_history":history,"evaluation_points":points},
+                     "diagnostics":{"effective_x_rtol":float(effective),"iteration_count":"not exposed by hybr"},
+                     "trace":{"kind":"scaled_function_evaluation_residual","observed":True,"completeness":"partial"}}
+        raise
+    return outcome({"root":arr(r.x),"residual":arr(residual),"residual_history":history,"evaluation_points":points},
+                   {"scaled_residual":rn,"residual_scales":arr(scales),"variable_scales":arr(xscales),"effective_x_rtol":float(effective),"backend_message":str(r.message),"backend_function_calls":int(r.nfev),"iteration_count":"not exposed by hybr"},
                    {"kind":"scaled_function_evaluation_residual","observed":True,"completeness":"complete"},
-                   termination="converged" if r.success else "failed",
+                   termination="converged" if r.success else "budget_exhausted" if r.status==2 else "breakdown",
                    acceptance="residual_accepted" if r.success and rn<=p.tolerances.residual_atol else "rejected")

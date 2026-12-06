@@ -33,6 +33,8 @@ def csr(q,c):
 def sparse_solve(p,c):
     q=p.inputs;m=p.method.id;t=p.tolerances
     A=csr(q,c);b=np.asarray(q.rhs);n=len(b);history=[]
+    c.check(memory=A.data.nbytes+A.indices.nbytes+A.indptr.nbytes+n*128)
+    if np.any(np.diff(A.indptr)==0):fail("empty sparse row; system cannot have a unique solution","singular")
     if m=="cg":
         if q.structure!="spd":fail("CG requires SPD declaration")
         diff=A-A.T
@@ -80,8 +82,10 @@ def sparse_solve(p,c):
                          restart=restart,callback=cb,callback_type="legacy")
     r=finite(b-A@x)
     rn=infnorm(r);bn=infnorm(b);an=float(np.max(np.asarray(abs(A).sum(axis=1))))
-    den=an*infnorm(x)+bn
-    eta=rn/den if den and np.isfinite(den) else (0. if rn==0 and den==0 else None)
+    if not np.isfinite(an):fail("sparse matrix norm overflow")
+    scale=max(an,bn,1.)
+    den=(an/scale)*infnorm(x)+bn/scale
+    eta=(rn/scale)/den if den and np.isfinite(den) else (0. if rn==0 and den==0 else None)
     threshold=t.residual_atol+t.residual_rtol*bn
     accepted=info==0 and rn<=threshold
     kind="original_residual_inf" if m=="cg" else "backend_relative_preconditioned_residual" if m=="gmres" else "none"

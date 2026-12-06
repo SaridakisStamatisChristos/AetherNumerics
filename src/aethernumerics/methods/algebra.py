@@ -65,9 +65,9 @@ def relative_error(delta,original):
 @register("dense","solve","least-squares","lu","qr","cholesky","svd","eig","eigh")
 def dense(p,c):
     q=p.inputs;m=p.method.id;t=p.tolerances
-    A=finite(matrix_input(q.matrix))
-    rows,cols=A.shape
+    rows,cols=len(q.matrix),len(q.matrix[0])
     c.check(memory=(rows*cols+rows*rows+cols*cols)*64)
+    A=finite(matrix_input(q.matrix))
     check_structure(A,q.structure,t)
     if m in ("solve","least-squares"):
         if q.rhs is None:fail("right-hand side required")
@@ -125,11 +125,16 @@ def dense(p,c):
         if m=="eigh":check_structure(A,"hermitian",t);vals,V=linalg.eigh(A)
         else:vals,V=linalg.eig(A)
         order=np.lexsort((np.imag(vals),np.real(vals)));vals=vals[order];V=V[:,order]
-        an=float(linalg.norm(A,2));errors=[]
-        for val,v in zip(vals,V.T):
-            vn=float(linalg.norm(v));num=float(linalg.norm(A@v-val*v));den=(an+abs(val))*vn
+        # Normalize before products: huge finite matrices must not overflow the
+        # residual denominator and falsely look exact.
+        scale=max(infnorm(A),infnorm(vals),np.finfo(float).tiny)
+        normalized=A/scale;lam=vals/scale;an=float(linalg.norm(normalized,2));errors=[]
+        for val,v in zip(lam,V.T):
+            vn=float(linalg.norm(v));num=float(linalg.norm(normalized@v-val*v));den=(an+abs(val))*vn
             errors.append(num/den if den else (0. if num==0 else None))
-        diag={"eigenpair_residuals":errors,"unique_vectors_claimed":False,"nonnormality_frobenius":float(linalg.norm(A.conj().T@A-A@A.conj().T)) if m=="eig" else 0.}
+        comm=float(linalg.norm(normalized.conj().T@normalized-normalized@normalized.conj().T)) if m=="eig" else 0.
+        unscaled=comm*scale*scale
+        diag={"eigenpair_residuals":errors,"unique_vectors_claimed":False,"nonnormality_frobenius":float(unscaled) if np.isfinite(unscaled) else None,"scaled_nonnormality_frobenius":comm,"nonnormality_scale":float(scale)}
         if m=="eigh":diag["orthogonality_error"]=relative_error(V.conj().T@V-np.eye(cols),np.eye(cols))
         accepted=all(e is not None and e<=t.residual_atol+t.residual_rtol for e in errors) and diag.get("orthogonality_error",0.)<=t.residual_atol+t.residual_rtol
         return outcome({"matrix":arr(A),"eigenvalues":arr(vals),"eigenvectors":arr(V)},diag,
