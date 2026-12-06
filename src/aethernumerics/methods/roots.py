@@ -40,7 +40,7 @@ def scalar_root(p,c):
             if x==a or x==b:return result(x,False,"adjacent float endpoints")
             if opposite(fa,fx):b,fb=x,fx
             else:a,fa=x,fx
-            if b/2-a/2<=t.x_atol+t.x_rtol*abs(x):
+            if b/2-a/2<=t.x_atol+t.x_rtol*abs(x) and abs(fx)<=t.residual_atol:
                 return result(x,True,"bracket tolerance")
         return result(x,False,"iteration limit")
     if q.initial is None:fail("initial guess required")

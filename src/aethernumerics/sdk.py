@@ -45,3 +45,5 @@ def solve(problem,*,cancel=None,progress=None):
 from .methods import quadrature, approximation, differentiation, roots
 
 from .methods import algebra, sparse
+
+from .methods import ivp, pde, stability
