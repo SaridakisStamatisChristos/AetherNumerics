@@ -113,7 +113,7 @@ class Jobs:
                 return {"id":ident,"state":"running","kind":rec["kind"],"problem_digest":rec["problem_digest"],"message":"finalizing verified worker artifacts"}
             if rec["state"]=="running":
                 f=self.scratch/ident/"progress.json"
-                if f.is_file() and not f.is_symlink() and f.stat().st_size<=1024:
+                if f.is_file() and not f.is_symlink() and f.stat().st_size<=4096:
                     try:
                         import json
                         rec["progress"]=json.loads(f.read_bytes())

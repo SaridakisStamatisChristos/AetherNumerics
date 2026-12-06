@@ -21,7 +21,16 @@ def main():
         return 0
     if len(sys.argv)!=3:raise SystemExit(2)
     problem=Problem.model_validate_json(Path(sys.argv[1]).read_bytes())
-    solve(problem).export(sys.argv[2])
+    from .experiments import write_atomic
+    import time
+    last=0.
+    def progress(state):
+        nonlocal last
+        now=time.monotonic()
+        if now-last>=.2:
+            write_atomic(Path(sys.argv[1]).parent/"progress.json",state)
+            last=now
+    solve(problem,progress=progress).export(sys.argv[2])
     return 0
 
 if __name__=="__main__":raise SystemExit(main())

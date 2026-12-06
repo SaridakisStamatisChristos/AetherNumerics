@@ -195,6 +195,7 @@ def figure(result,spec=None):
     elif "brackets" in o and o["brackets"]:
         b=np.asarray(o["brackets"]);i=len(b) if spec.frame is None else min(spec.frame+1,len(b))
         k=np.arange(i);ax.fill_between(k,b[:i,0],b[:i,1],alpha=.25,color=accent,label="retained bracket")
+        if i==1:ax.vlines(0,b[0,0],b[0,1],color=accent,linewidth=4,alpha=.65)
         ax.plot(k,b[:i,2],".-",color=accent,label="evaluated midpoint")
         ax.set_xlabel("observed bisection iteration");ax.set_ylabel(_label(r,"x"));ax.set_xlim(0,max(len(b)-1,1));ax.set_ylim(b[:,0].min(),b[:,1].max())
     elif "queries" in o:
