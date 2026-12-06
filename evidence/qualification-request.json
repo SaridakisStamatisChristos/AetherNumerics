@@ -1,7 +1,7 @@
 {
   "schema": "numerics.qualification/v1",
-  "reason": "A–F consolidated closure qualification",
-  "scoped_predecessor": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
-  "scoped_run": 47624466736,
+  "reason": "Requalify ASGI/test dependency security remediation; preserve fail-closed advisory scan",
+  "predecessor": "b79d244057a156157ce7c2110c7d564d396158a4",
+  "failed_run": 47624660959,
   "release": "UNVERIFIED"
 }

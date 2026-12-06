@@ -492,7 +492,7 @@
     "R7 closure pass added code, scientific laboratories, and qualification evidence. See per-package acceptance mapping; no blanket VERIFIED promotion based on aggregate test count."
   ],
   "qualification": {
-    "state": "PENDING",
+    "state": "DEPENDENCY_REPAIR_PENDING",
     "scoped_predecessor": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
     "scoped_run": 47624466736,
     "previous_native": {
@@ -501,6 +501,14 @@
       "total": 7,
       "limitation": "Linux browser runner incompatibility; previous evidence is not current qualification."
     },
-    "remaining": "Run exact current candidate on native matrix; inspect jobs and artifacts; reconcile residual hard gates."
+    "remaining": "Requalify updated ASGI and test dependencies on native matrix; advisory gate remains mandatory.",
+    "previous_candidate": {
+      "commit": "b79d244057a156157ce7c2110c7d564d396158a4",
+      "run": 47624660959,
+      "passed": 6,
+      "total": 7,
+      "failed_job": 146003293023,
+      "failed_step": "Exact-version advisory scan; pytest 8.4.2 and starlette 0.46.2 affected; native installation and science passed"
+    }
   }
 }

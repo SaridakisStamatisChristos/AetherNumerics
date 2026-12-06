@@ -10,8 +10,8 @@ requires-python = ">=3.11"
 dependencies = ["numpy==2.2.6", "scipy==1.15.3", "pydantic==2.11.7"]
 
 [project.optional-dependencies]
-studio = ["matplotlib==3.10.3", "fastapi==0.115.12", "uvicorn==0.34.3", "httpx==0.28.1"]
-test = ["pytest==8.4.2", "hypothesis==6.135.26", "build==1.2.2.post1", "jsonschema==4.24.0"]
+studio = ["matplotlib==3.10.3", "fastapi==0.165.1", "starlette==1.10.0", "uvicorn==0.34.3", "httpx2==2.18.0"]
+test = ["pytest==9.1.0", "hypothesis==6.135.26", "build==1.2.2.post1", "jsonschema==4.24.0"]
 
 browser = ["playwright==1.52.0"]
 
