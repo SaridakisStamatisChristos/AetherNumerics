@@ -13,3 +13,5 @@ Batch 1 run 47622243760 passed. Batch 2 run 47622516390 had one invalid fixture 
 Batch 4 (E1/E2/E5): fixed scientific ranges, explicit supported plot views, deterministic animation sources, stability grid and convergence animation, checked frame manifests, landscape/portrait/contacts/ZIP/video publication and CLI. Tests compare stored array coordinates and first/last frame contents, plus cancellation and tamper detection.
 
 Batch 5 (E3/E4/E5): publication worker orchestration, process-tree cancellation, parent verification, browser profile selection, ZIP/MP4/plate/contact-sheet downloads, view-specific SVG export and study publishing. Browser executes no arbitrary code and uses allowlisted artifact paths.
+
+Batch 4 and 5 scoped runs 47622996464 and 47623115300 passed. Batch 6 (A5/D5/F2/F3): NPY header validation before allocation, explicit dead-writer recovery, semantic recomputation of sweep summaries, actual neutral Grid/MathStudio/Scholar exchange artifacts and adversarial tamper/crash tests. No native consumer compatibility claim.

@@ -34,6 +34,7 @@ def main(argv=None):
         if name=="solve":cmd.add_argument("--out",required=True)
     cp=sub.add_parser("compare");cp.add_argument("plan");cp.add_argument("--out",required=True);cp.add_argument("--resume",action="store_true")
     inspect=sub.add_parser("inspect");inspect.add_argument("bundle")
+    rec=sub.add_parser("recover");rec.add_argument("target")
     ren=sub.add_parser("render");ren.add_argument("bundle");ren.add_argument("--format",choices=["svg","png"],required=True);ren.add_argument("--out",required=True);ren.add_argument("--theme",choices=["paper","dark"],default="paper")
     ani=sub.add_parser("animate");ani.add_argument("bundle");ani.add_argument("--plan");ani.add_argument("--out",required=True)
     vid=sub.add_parser("video");vid.add_argument("frames");vid.add_argument("--fps",type=int);vid.add_argument("--out",required=True)
@@ -46,6 +47,9 @@ def main(argv=None):
     sch=sub.add_parser("schema");sch.add_argument("kind",choices=["problem","result","experiment"]);sch.add_argument("--out")
     a=parser.parse_args(argv)
     try:
+        if a.command=="recover":
+            from .storage import recover_bundle_target
+            output(recover_bundle_target(a.target));return 0
         if a.command=="doctor":
             caps=capabilities();caps["video"]=bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
             caps["cpu_only"]=True;output(caps)

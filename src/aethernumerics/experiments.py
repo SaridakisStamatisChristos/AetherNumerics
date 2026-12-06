@@ -67,7 +67,12 @@ def observed_orders(h,errors):
     for a,b,x,y in zip(h,h[1:],errors,errors[1:]):
         if x is None or y is None or min(a,b,x,y)<=0 or a==b or not all(math.isfinite(v) for v in (a,b,x,y)):
             out.append(None)
-        else:out.append((math.log(x)-math.log(y))/(math.log(a)-math.log(b)))
+        else:
+            den=math.log(a)-math.log(b)
+            if den==0:out.append(None)
+            else:
+                value=(math.log(x)-math.log(y))/den
+                out.append(value if math.isfinite(value) else None)
     return out
 
 def write_atomic(path,data):
@@ -86,10 +91,44 @@ def child_problem(p,levels):
         q=raw["inputs"];q["step"]=p.coupled_step_mu*(q["length"]/q["panels"])**2/q["diffusivity"]
     return Problem.model_validate(raw)
 
+def child_error(p,r):
+    if r.acceptance=="rejected":return None
+    if p.reference is not None:
+        v=r.outputs.get(p.output)
+        if type(v) not in (float,int):return None
+        e=abs(v-p.reference)
+    else:
+        err=r.outputs.get("semidiscrete_error" if p.reference_metric=="semidiscrete" else "reference_error")
+        if err is None or r.diagnostics.get("reference_status")!="compared":return None
+        a=np.asarray(err,dtype=float)
+        if not a.size or not np.all(np.isfinite(a)):return None
+        if p.norm=="absolute" and a.ndim==0:e=float(abs(a))
+        elif p.norm=="linf":e=float(np.max(abs(a)))
+        elif p.norm=="l2-discrete" and a.ndim in (1,2) and "grid_spacing" in r.diagnostics:
+            v=a[-1] if a.ndim==2 else a
+            e=float(np.sqrt(r.diagnostics["grid_spacing"]*np.sum(v*v)))
+        else:return None
+    return e if math.isfinite(e) else None
+
+def summarize(p,rows):
+    errors=[row["error"] for row in rows];axes=p.resolved_axes();h=[];slope=None;orders=[];window=None
+    if len(axes)==1:
+        axis=axes[0]
+        h=[v if axis.refinement=="level" else 1/v for v in axis.levels]
+        if any(not math.isfinite(v) or v<=0 for v in h):raise ValueError("unrepresentable refinement scale")
+        start,end=p.slope_window;window=[start,end];win=errors[start:end];hh=h[start:end]
+        orders=observed_orders(h,errors)
+        monotone=all(a>b for a,b in zip(hh,hh[1:])) or all(a<b for a,b in zip(hh,hh[1:]))
+        logs=np.log(hh)
+        if monotone and np.ptp(logs)>0 and all(e is not None and e>0 and math.isfinite(e) for e in win):
+            candidate=float(np.polyfit(logs,np.log(win),1)[0])
+            if math.isfinite(candidate):slope=candidate
+    return {"h":h,"observed_orders":orders,"slope":slope,"slope_window":window,"failure_count":sum(e is None for e in errors)}
+
 def compare(plan,*,out=None,resume=False,cancel=None,progress=None):
     p=ExperimentPlan.model_validate(plan)
     axes=p.resolved_axes();rows=[];h=[]
-    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":2}}
+    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":3}}
     identity=hashlib.sha256(canonical(contract)).hexdigest()
     root=None
     if out is not None:
@@ -111,44 +150,22 @@ def compare(plan,*,out=None,resume=False,cancel=None,progress=None):
             if target is not None and target.exists():
                 try:
                     candidate=load_bundle(target)
-                    if candidate.problem_digest!=child.digest() or candidate.provenance["numpy"]!=np.__version__ or candidate.provenance["scipy"]!=scipy.__version__:raise ValueError("stale child")
+                    if candidate.termination=="cancelled" or candidate.problem_digest!=child.digest() or candidate.provenance["numpy"]!=np.__version__ or candidate.provenance["scipy"]!=scipy.__version__:raise ValueError("stale child")
                     r=candidate;row["resumed"]=True
                 except (ValueError,OSError,KeyError):
                     target.rename(root/(key+".invalid-"+uuid.uuid4().hex))
             if r is None:
                 r=solve(child,cancel=cancel)
-                if target is not None and r.termination!="cancelled":r.export(target)
-            if r.acceptance!="rejected":
-                if p.reference is not None:
-                    v=r.outputs.get(p.output)
-                    if type(v) in (float,int):row["error"]=abs(v-p.reference)
-                else:
-                    err=r.outputs.get("semidiscrete_error" if p.reference_metric=="semidiscrete" else "reference_error")
-                    if err is not None and r.diagnostics.get("reference_status")=="compared":
-                        a=np.asarray(err,dtype=float)
-                        if p.norm=="absolute" and a.ndim==0:row["error"]=float(abs(a))
-                        elif p.norm=="linf":row["error"]=float(np.max(abs(a)))
-                        elif p.norm=="l2-discrete" and a.ndim in (1,2) and "grid_spacing" in r.diagnostics:
-                            # For heat, use final-time spatial norm, not a mixed time/space norm.
-                            v=a[-1] if a.ndim==2 else a
-                            row["error"]=float(np.sqrt(r.diagnostics["grid_spacing"]*np.sum(v*v)))
+                if target is not None:r.export(target)
+            row["error"]=child_error(p,r)
             row["result"]=r.model_dump(mode="json",by_alias=True)
             if row["error"] is None:row["failure"]="numerical rejection or unavailable compatible reference"
         except (ValueError,OSError) as exc:row["failure"]=str(exc)
         rows.append(row)
         if progress:progress({"completed":len(rows),"total":math.prod(len(a.levels) for a in axes)})
-    errors=[row["error"] for row in rows];slope=None;orders=[];window=None
-    if len(axes)==1:
-        axis=axes[0]
-        h=[v if axis.refinement=="level" else 1/v for v in axis.levels]
-        start,end=p.slope_window;window=[start,end];win=errors[start:end];hh=h[start:end]
-        orders=observed_orders(h,errors)
-        if all(e is not None and e>0 and math.isfinite(e) for e in win):
-            slope=float(np.polyfit(np.log(hh),np.log(win),1)[0])
     result={"schema":"numerics.experiment.result/v1","identity":identity,"axes":[a.model_dump(mode="json") for a in axes],
-            "rows":rows,"h":h,"observed_orders":orders,"slope":slope,"slope_window":window,"reference":p.reference,
-            "norm":p.norm,"reference_metric":p.reference_metric,"coupled_step_mu":p.coupled_step_mu,"grid_policy":"analytic reference at each declared native grid" if p.reference is None else "scalar reference",
-            "failure_count":sum(e is None for e in errors)}
+            "rows":rows,"reference":p.reference,"norm":p.norm,"reference_metric":p.reference_metric,"coupled_step_mu":p.coupled_step_mu,
+            "grid_policy":"analytic reference at each declared native grid" if p.reference is None else "scalar reference",**summarize(p,rows)}
     if root is not None:write_atomic(root/"experiment.json",result)
     return result
 
@@ -157,14 +174,15 @@ def verify_study(root,plan):
     """Validate identities and child manifests before publishing a completed study."""
     import json
     root=Path(root);p=ExperimentPlan.model_validate(plan)
-    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":2}}
+    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":3}}
     if (root/"plan.json").read_bytes()!=canonical(contract):raise ValueError("study plan mismatch")
     identity=hashlib.sha256(canonical(contract)).hexdigest()
     f=root/"experiment.json"
     if f.is_symlink() or f.stat().st_size>128*1024*1024:raise ValueError("invalid study result")
     study=json.loads(f.read_bytes())
     combinations=list(product(*(a.levels for a in p.resolved_axes())))
-    if study.get("identity")!=identity or len(study["rows"])!=len(combinations):raise ValueError("study identity mismatch")
+    if study.get("schema")!="numerics.experiment.result/v1" or study.get("identity")!=identity or len(study["rows"])!=len(combinations):raise ValueError("study identity mismatch")
+    if study.get("axes")!=[a.model_dump(mode="json") for a in p.resolved_axes()] or study.get("reference")!=p.reference or study.get("norm")!=p.norm or study.get("reference_metric")!=p.reference_metric or study.get("coupled_step_mu")!=p.coupled_step_mu:raise ValueError("study semantic contract mismatch")
     for row,levels in zip(study["rows"],combinations):
         key=hashlib.sha256(canonical({"identity":identity,"levels":list(levels)})).hexdigest()
         if row.get("key")!=key or row["levels"]!=list(levels):raise ValueError("study child identity mismatch")
@@ -172,6 +190,8 @@ def verify_study(root,plan):
             result=load_bundle(root/key)
             if result.model_dump(mode="json",by_alias=True)!=row["result"]:raise ValueError("study child result mismatch")
             if result.problem_digest!=child_problem(p,levels).digest():raise ValueError("study child problem mismatch")
-        elif "failure" not in row:raise ValueError("missing study result or failure")
-    if study["failure_count"]!=sum(row["error"] is None for row in study["rows"]):raise ValueError("study failure count mismatch")
+            if row["error"]!=child_error(p,result):raise ValueError("study child error mismatch")
+        elif "failure" not in row or row.get("error") is not None:raise ValueError("missing study result or failure")
+    for key,value in summarize(p,study["rows"]).items():
+        if study.get(key)!=value:raise ValueError("study derived summary mismatch: "+key)
     return study

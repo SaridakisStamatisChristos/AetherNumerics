@@ -1,11 +1,44 @@
-"""Neutral Aether interchange, never claims an untested consumer-native API."""
+"""Neutral, checked Aether interoperability formats (not native consumer APIs)."""
 from pathlib import Path
 import tempfile
 import shutil
 import hashlib
 import json
 from .core import canonical
-from .storage import load_bundle,read_member
+from .storage import load_bundle,read_member,array_payload
+
+BASE={"manifest.json","result.json","arrays.npz","arrays.json","table.csv"}
+DERIVED={"grid-table.json","mathstudio-series.json","scholar-evidence.json"}
+def derive(r):
+    arrays,meta=array_payload(r)
+    units=dict(r.provenance.get("units",{}));o=r.outputs
+    grid={"schema":"aether.grid.numeric-table/v1","result_digest":r.scientific_digest(),
+          "table":"table.csv","array_metadata":"arrays.json","fields":list(meta.values()),
+          "columns":["field","index","real","imag","valid","units"],"consumer_native":False}
+    series=[]
+    def add(x,y,role,xunit,yunit):
+        if not isinstance(x,(list,tuple)) or not isinstance(y,(list,tuple)) or len(x)!=len(y):return
+        if not all(type(v) in (float,int) or v is None for v in x) or not all(type(v) in (float,int) or v is None for v in y):return
+        series.append({"x":list(x),"y":list(y),"validity":[a is not None and b is not None for a,b in zip(x,y)],"role":role,
+                       "x_units":xunit,"y_units":yunit,"interpolation":"none","source":"result.json"})
+    if "nodes" in o and "values" in o:add(o["nodes"],o["values"],"observed samples",units.get("x","unspecified"),units.get("f","unspecified"))
+    if "queries" in o and "approximation" in o:add(o["queries"],o["approximation"],"approximation",units.get("x","unspecified"),units.get("f","unspecified"))
+    if "nodes" in o and "solution" in o:add(o["nodes"],o["solution"],"field solution",units.get("x","unspecified"),units.get("solution","unspecified"))
+    if "times" in o and o.get("states") and "nodes" not in o:
+        for i in range(len(o["states"][0])):
+            add(o["times"],[row[i] for row in o["states"]],"state "+str(i),units.get("t","unspecified"),units.get("state "+str(i),"unspecified"))
+    if not series:
+        for field in ("solution","history","residual_history","residual"):
+            v=o.get(field)
+            if isinstance(v,(list,tuple)):add(list(range(len(v))),v,field,"index",units.get(field,"unspecified"))
+    mathstudio={"schema":"aether.mathstudio.numeric-series/v1","result_digest":r.scientific_digest(),"series":series,
+                "available_array_fields":list(meta.values()),"consumer_native":False,
+                "limitations":["Neutral sampled series; consumer-specific scene compatibility not asserted."]}
+    scholar={"schema":"aether.scholar.numeric-evidence/v1","result_digest":r.scientific_digest(),"problem_digest":r.problem_digest,
+             "termination":r.termination,"acceptance":r.acceptance,"method":r.method,"diagnostics":r.diagnostics,
+             "trace":r.trace,"provenance":r.provenance,"warnings":r.warnings,"limitations":r.limitations,"source":"result.json",
+             "consumer_native":False}
+    return {"grid-table.json":grid,"mathstudio-series.json":mathstudio,"scholar-evidence.json":scholar}
 
 def pack(bundle,out):
     source=Path(bundle);r=load_bundle(source);out=Path(out)
@@ -13,14 +46,12 @@ def pack(bundle,out):
     out.parent.mkdir(parents=True,exist_ok=True)
     stage=Path(tempfile.mkdtemp(prefix=".exchange-",dir=out.parent))
     try:
-        manifest=json.loads(read_member(source,"manifest.json"))
-        for name in sorted(manifest["files"]|{"manifest.json":None}):
-            shutil.copyfile(source/name,stage/name)
+        for name in sorted(BASE):shutil.copyfile(source/name,stage/name)
+        for name,data in derive(r).items():(stage/name).write_bytes(canonical(data))
         result={"schema":"aether.numeric.exchange/v1","producer":"AetherNumerics","problem_digest":r.problem_digest,
-                "method":r.method,"termination":r.termination,"acceptance":r.acceptance,"provenance":r.provenance,
-                "consumer_hints":{"AetherGrid":"table.csv with arrays.json sidecar",
-                                  "AetherMathStudio":"numeric sampled arrays; native scene mapping unqualified",
-                                  "AetherScholar":"result.json with scientific diagnostics and provenance"},
+                "result_digest":r.scientific_digest(),"method":r.method,"termination":r.termination,"acceptance":r.acceptance,"provenance":r.provenance,
+                "consumer_hints":{"AetherGrid":"grid-table.json","AetherMathStudio":"mathstudio-series.json","AetherScholar":"scholar-evidence.json"},
+                "native_integration":"unverified; neutral contracts only",
                 "artifacts":{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(stage.iterdir())}}
         (stage/"exchange.json").write_bytes(canonical(result))
         if out.exists():raise FileExistsError(out)
@@ -32,11 +63,13 @@ def pack(bundle,out):
 def verify_exchange(path):
     path=Path(path);m=json.loads(read_member(path,"exchange.json"))
     if m.get("schema")!="aether.numeric.exchange/v1":raise ValueError("unsupported exchange")
-    expected={"manifest.json","result.json","arrays.npz","arrays.json","table.csv"}
+    expected=BASE|DERIVED
     if set(m.get("artifacts",{}))!=expected:raise ValueError("invalid exchange members")
     for name,d in m["artifacts"].items():
         if hashlib.sha256(read_member(path,name)).hexdigest()!=d:raise ValueError("exchange hash mismatch")
     r=load_bundle(path)
-    if (r.problem_digest,r.method,r.termination,r.acceptance)!=(m["problem_digest"],m["method"],m["termination"],m["acceptance"]):
+    if (r.problem_digest,r.scientific_digest(),r.method,r.termination,r.acceptance)!=(m["problem_digest"],m["result_digest"],m["method"],m["termination"],m["acceptance"]):
         raise ValueError("exchange semantic mismatch")
+    for name,value in derive(r).items():
+        if read_member(path,name)!=canonical(value):raise ValueError("derived consumer data mismatch")
     return r

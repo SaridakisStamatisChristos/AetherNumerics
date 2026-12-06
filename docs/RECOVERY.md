@@ -1,0 +1,5 @@
+# Recovery
+
+Result directories are immutable. Writers publish only after every member and the final manifest are written. Interrupted writers may leave a structured publication lock and a staging directory. `aethernumerics recover TARGET` checks the same-host recorded process ID and refuses recovery if the process may still be live. It quarantines the abandoned directory and retires the lock rather than deleting scientific data. Existing published results are untouched. A malformed/legacy lock whose ownership cannot be proven requires manual inspection; never bypass the check by marking a partial artifact complete.
+
+Resumable sweeps check child bundle hashes, exact problem identity, backend contract, and computed error/slope summaries. Invalid children are quarantined and recomputed. Cancelled children are not reused. A changed implementation contract invalidates the old sweep cache.

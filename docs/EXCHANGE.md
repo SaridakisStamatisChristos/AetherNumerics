@@ -2,4 +2,6 @@
 
 A verified exchange bundle contains result.json, arrays.npz (non-pickled numeric arrays plus masks), arrays.json (shape/dtype/units/scientific hash), table.csv (long-form index/real/imag/valid/units), manifest.json and exchange.json.
 
-AetherGrid can consume the table, AetherMathStudio can consume sampled arrays, and AetherScholar can use provenance and diagnostics. These are neutral interchange hints, not qualified native integrations. No neighboring repository is changed. Consumers must verify every hash and interpret termination and acceptance independently.
+It also contains three materialized neutral formats: grid-table.json (column, field and unit metadata), mathstudio-series.json (explicit sampled coordinates, masks, and units; no interpolation), and scholar-evidence.json (diagnostics, status, provenance, source identity). The verifier recomputes these derived representations from the original checked result, not only their file hashes. These are neutral consumer contracts and are **not** claims of qualified native integration with neighboring repositories. No neighboring repository is changed.
+
+Use `aethernumerics exchange pack result --out portable` and `aethernumerics exchange verify portable`.
