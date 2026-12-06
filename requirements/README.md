@@ -1,0 +1,3 @@
+# Platform lock evidence
+
+The initial dependency ranges are not release qualification. The final native workflow resolves each supported OS/Python wheelhouse, hashes every wheel, and performs a clean offline hash-locked install. The generated requirements.lock and wheelhouse.json are retained as per-platform CI artifacts. Do not copy hashes from a different platform or invent them. Lock refresh is a deliberate qualification operation.

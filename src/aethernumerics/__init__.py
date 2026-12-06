@@ -5,3 +5,12 @@ __all__ = ["Problem", "Budget", "Tolerances", "Result", "solve", "validate", "ca
 
 from .experiments import compare, ExperimentPlan
 from .storage import load_bundle
+
+def make_problem(kind,**kwargs):
+    return Problem.model_validate({"kind":kind,**kwargs})
+
+def render(result,spec,out):
+    from .render import render as impl
+    return impl(result,spec,out)
+
+__all__ += ["make_problem","render","compare","ExperimentPlan","load_bundle"]

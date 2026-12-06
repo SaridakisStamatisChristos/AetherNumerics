@@ -1,0 +1,19 @@
+# CLI
+
+```sh
+aethernumerics doctor --json
+aethernumerics gallery list
+aethernumerics new --template Q01 --out q.json
+aethernumerics validate q.json
+aethernumerics solve q.json --out results/q
+aethernumerics inspect results/q
+aethernumerics render results/q --format svg --out q.svg
+aethernumerics export results/q --format csv --out q.csv
+aethernumerics exchange pack results/q --out portable
+aethernumerics exchange verify portable
+aethernumerics animate results/q --out frames
+aethernumerics video frames --fps 30 --out study.mp4
+aethernumerics serve --workspace workspace --port 8777
+```
+
+Use `compare plan.json --out results/study [--resume]` for a typed experiment plan. Use `schema problem|result|experiment` for JSON schema. Exit codes: 0 accepted command/result, 2 invalid input, 3 rejected/nonconverged, 4 dependency/resource, 5 cancellation, 6 filesystem. The installed qualification workflow exercises the commands.
