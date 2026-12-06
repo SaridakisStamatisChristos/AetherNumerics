@@ -80,7 +80,7 @@ def export_bundle(result,path):
         parts={"result.json":canonical(result.model_dump(mode="json",by_alias=True)),
                "arrays.npz":buf.getvalue(),"arrays.json":canonical(meta),"table.csv":table_bytes(arrays,meta)}
         for name,data in parts.items():write_checked(stage/name,data)
-        manifest={"schema":"numerics.bundle/v1","problem_digest":result.problem_digest,
+        manifest={"schema":"numerics.bundle/v1","problem_digest":result.problem_digest,"result_digest":result.scientific_digest(),
                   "files":{name:digest(data) for name,data in sorted(parts.items())}}
         write_checked(stage/"manifest.json",canonical(manifest))
         if target.exists() or target.is_symlink():raise FileExistsError(target)
@@ -104,6 +104,7 @@ def load_bundle(path,verify=True):
     if verify and any(digest(data)!=m["files"][name] for name,data in parts.items()):raise ValueError("result digest mismatch")
     result=Result.model_validate_json(parts["result.json"])
     if result.problem_digest!=m.get("problem_digest"):raise ValueError("problem digest mismatch")
+    if result.scientific_digest()!=m.get("result_digest"):raise ValueError("scientific result digest mismatch")
     expected,meta=array_payload(result)
     if json.loads(parts["arrays.json"])!=meta:raise ValueError("array metadata mismatch")
     with zipfile.ZipFile(io.BytesIO(parts["arrays.npz"])) as z:

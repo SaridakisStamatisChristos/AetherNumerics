@@ -147,7 +147,7 @@ def animate(result,out,*,frames=450,fps=30,width=1280,height=720,cancel=None):
             source=(i*(count-1))//max(frames-1,1);name=f"frame-{i:06}.png"
             render(r,{"width":width,"height":height,"frame":source},stage/name)
             records.append({"index":i,"source_index":source,"file":name,"sha256":hashlib.sha256((stage/name).read_bytes()).hexdigest()})
-        manifest={"schema":"numerics.frames/v1","result_digest":r.problem_digest,"fps":fps,"frames":frames,"duration":str(Fraction(frames,fps)),
+        manifest={"schema":"numerics.frames/v1","result_digest":r.scientific_digest(),"problem_digest":r.problem_digest,"fps":fps,"frames":frames,"duration":str(Fraction(frames,fps)),
                   "width":width,"height":height,"interpolation":"none; recorded samples held","records":records}
         (stage/"manifest.json").write_bytes(canonical(manifest))
         if out.exists():raise FileExistsError(out)

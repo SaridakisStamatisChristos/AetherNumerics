@@ -3,94 +3,304 @@
   "release": "UNVERIFIED",
   "packages": {
     "A1": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "package, extras, doctor, pinned dependencies",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "native clean wheel and offline verification pending"
     },
     "A2": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "typed input union, schemas, strict numbers, shape checks",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "external input array/mask contract not fully closed"
     },
     "A3": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "restricted AST interpreter and malformed-expression tests",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "trusted callable SDK and exhaustive grammar property coverage open"
     },
     "A4": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "explicit registry, SDK validation, cancellation/progress",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "full serialized parity and capability metadata audit open"
     },
     "A5": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "immutable records, atomic bundle, independent checks",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "interrupted-write recovery and budget boundary completeness open"
     },
     "B1": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "sampled/fixed quadrature, signed bounds, analytic fixtures",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "full acceptance mapping pending"
     },
     "B2": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "SciPy quad, error estimate, observed evaluation trace",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "adversarial warning and budget coverage audit pending"
     },
     "B3": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "linear/PCHIP/cubic/barycentric/Chebyshev",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "full held-out Runge comparison gate pending"
     },
     "B4": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "finite differences, representability, Richardson",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "nonsmoothness and error-floor experiment audit pending"
     },
     "B5": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "bisection/Brent/Newton/vector root, independent residual",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "all endpoint/adjacent-float and budget cases not independently closed"
     },
     "C1": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "dense solve and original residual/condition",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "full perturbation and RHS edge-case audit pending"
     },
     "C2": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "LU/QR/Cholesky/SVD reconstruction",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "full complex and rank invariants audit pending"
     },
     "C3": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "least squares/minimum norm and conditioning",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "perturbation experiment qualification pending"
     },
     "C4": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "general and Hermitian eigensolvers, residuals",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "repeated and nonnormal case audit pending"
     },
     "C5": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "CSR/COO, sparse direct, CG, GMRES",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "complete malformed/fill and iterative termination audit pending"
     },
     "D1": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "Euler/RK4, accepted trace and energy",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "full order and cancellation audit pending"
     },
     "D2": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "RK45/DOP853/Radau/BDF and Jacobian controls",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "full two-mode and reverse integration audit pending"
     },
     "D3": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "events and terminal truncation",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "multiple crossings, reverse direction and tangent audit pending"
     },
     "D4": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "Poisson/heat FTCS/BE and discrete checks",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "full discrete modal and refinement audit pending"
     },
     "D5": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "stability and convergence/sweep engine",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "full common-grid and time/space separation audit pending"
     },
     "E1": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "scientific figures, tables, local canvas views",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "visual acceptance and native browser audit pending"
     },
     "E2": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "frame-addressed observed-data rendering and encoding",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "450-frame probe and all animation-family gates pending"
     },
     "E3": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "loopback API, worker, workspace and job controls",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "native spawn and killed-worker gate pending"
     },
     "E4": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "editable local UI, plot interactions and sweep builder",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "real browser and full interaction gate pending"
     },
     "E5": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "22 gallery cases and portable publishing",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "all-example edit and publication parity gate pending"
     },
     "F1": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "installers and installed-wheel qualification workflow",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "native OS and offline wheelhouse pending"
     },
     "F2": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "CLI, neutral exchange and resumable experiments",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "all documented installed commands and native neighbor integration unverified"
     },
     "F3": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "reference/adversarial/property tests and CI",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "native final matrix and complete 100-case family audit pending"
     },
     "F4": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "measured benchmark and dependency audit scripts",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "actual performance artifacts and redistribution/license review pending"
     },
     "F5": {
-      "state": "OPEN"
+      "state": "PARTIAL",
+      "implementation": "evidence reconciliation and qualification workflow",
+      "evidence": {
+        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
+        "scoped_run": 47619194163,
+        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+      },
+      "remaining": "release blocked until all hard gates and license authority close"
     },
     "G1": {
       "state": "OPEN"
@@ -184,7 +394,10 @@
     }
   },
   "notes": [
+    "All A–F implementation areas have working code; PARTIAL means not every specified acceptance criterion is yet evidence-closed.",
+    "G–L untouched and OPEN.",
     "Original specification reference runs are not implementation tests.",
-    "No release or cross-platform claim yet."
+    "No release/tag/merge authorized or performed; Apache-2.0 proposal awaits owner approval.",
+    "Native matrix requested only after integrated implementation and green scoped tests."
   ]
 }

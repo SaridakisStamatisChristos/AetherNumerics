@@ -252,6 +252,14 @@ class Result(Contract):
     resources: dict = Field(default_factory=dict)
     provenance: dict = Field(default_factory=dict)
     warnings: tuple[str,...] = ()
+    @model_validator(mode="after")
+    def validate_result(self):
+        if self.termination not in ("completed","converged") and self.acceptance not in ("rejected","candidate_only","not_applicable"):
+            raise ValueError("unsuccessful termination cannot claim accepted evidence")
+        canonical(self.model_dump(mode="json",by_alias=True))
+        return self
+    def scientific_digest(self):
+        return hashlib.sha256(canonical(self.model_dump(mode="json",by_alias=True,exclude={"resources"}))).hexdigest()
     def export(self,path):
         from .storage import export_bundle
         return export_bundle(self,path)
