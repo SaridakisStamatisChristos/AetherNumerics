@@ -4,303 +4,393 @@
   "packages": {
     "A1": {
       "state": "PARTIAL",
-      "implementation": "package, extras, doctor, pinned dependencies",
+      "title": "Package and environment baseline",
+      "acceptance_criteria": "Installed wheel imports without plotting/browser and doctor accurately reports optional dependencies; network-denied core import succeeds; no GPU present is not an error. Verify package version against metadata, Python/platform report and documented command.",
+      "implementation": "pyproject.toml; scripts/install.sh; scripts/install.ps1; scripts/offline_smoke.py; scripts/qualify.py",
+      "test_mapping": "native installed-wheel, doctor and socket-denied smoke",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "native clean wheel and offline verification pending"
+      "remaining": "Current revision native rerun required"
     },
     "A2": {
       "state": "PARTIAL",
-      "implementation": "typed input union, schemas, strict numbers, shape checks",
+      "title": "Typed problems and arrays",
+      "acceptance_criteria": "Round-trip every gallery kind; reject unknown kind/field, bool-as-number, NaN, duplicate indices where prohibited, shape mismatch, oversized arrays and unsafe paths. Schema-generated and runtime validation agree on 100 generated cases.",
+      "implementation": "core.py; arrays.py; schemas.py",
+      "test_mapping": "test_number, test_schema_agreement, test_array_import, test_mask_reject, test_gallery",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "external input array/mask contract not fully closed"
+      "remaining": "Cross-field invalid combinations and full generated-schema equivalence not exhaustively demonstrated"
     },
     "A3": {
       "state": "PARTIAL",
-      "implementation": "restricted AST interpreter and malformed-expression tests",
+      "title": "Restricted expressions",
+      "acceptance_criteria": "100 seeded admissible polynomial expressions match independent direct arithmetic; malformed syntax, attribute traversal, import, giant exponent, unknown variable and divide-by-zero are rejected. Verify vector and scalar evaluation agree on valid samples. No eval/exec.",
+      "implementation": "expressions.py; trusted.py",
+      "test_mapping": "test_closed_grammar, test_polynomial, test_vector_expression, test_callback",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "trusted callable SDK and exhaustive grammar property coverage open"
+      "remaining": "Full grammar/path error audit and scalar/vector agreement across generated cases"
     },
     "A4": {
       "state": "PARTIAL",
-      "implementation": "explicit registry, SDK validation, cancellation/progress",
+      "title": "Registry and SDK contract",
+      "acceptance_criteria": "Registry tests reject unsupported method/kind/dtype, unknown options and unavailable extras. Same valid request via direct and serialized SDK agrees on digest and result. Cancellation produces a non-success status, no partial result mislabeled complete.",
+      "implementation": "sdk.py; trusted.py; core.py",
+      "test_mapping": "test_run_identity, test_invalid_input, test_callback, test_local_api",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "full serialized parity and capability metadata audit open"
+      "remaining": "Complete method metadata and cancellation parity across all method families"
     },
     "A5": {
       "state": "PARTIAL",
-      "implementation": "immutable records, atomic bundle, independent checks",
+      "title": "Persistence and scientific assurance kernel",
+      "acceptance_criteria": "Altered file, wrong shape, corrupted hash, traversal and pickle payload rejected. Interrupt write before commit and recover previous revision. Hash stable across reformatting, different on changed method/tolerance/data. Failure cannot publish success. Test zero budget and resource caps.",
+      "implementation": "core.py; storage.py; memory.py",
+      "test_mapping": "test_bundle, test_result_identity_excludes_timing_not_data, test_npz_header_preflight, test_dead_writer_recovery",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "interrupted-write recovery and budget boundary completeness open"
+      "remaining": "All hash-change axes and zero-budget boundaries not individually reconciled"
     },
     "B1": {
       "state": "PARTIAL",
-      "implementation": "sampled/fixed quadrature, signed bounds, analytic fixtures",
+      "title": "Sampled and fixed-rule quadrature",
+      "acceptance_criteria": "x² integral Simpson 1/3 within 1e-14; Gauss n=4 exact on degree 0–7 to 1e-12; reverse sign, equal bounds, nonuniform trapezoid, odd Simpson panel rejection. Smooth x² trapezoid refinement observed p≈2.",
+      "implementation": "methods/quadrature.py",
+      "test_mapping": "test_quadrature, test_trapezoid_property, test_scalar_metamorphics, test_comparison",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "full acceptance mapping pending"
+      "remaining": "Verified specified scalar checks on scoped predecessor; revalidate final revision"
     },
     "B2": {
       "state": "PARTIAL",
-      "implementation": "SciPy quad, error estimate, observed evaluation trace",
+      "title": "Adaptive integration and diagnostic comparison",
+      "acceptance_criteria": "sin over [0,pi] agrees with 2 to 1e-10; reversed bounds and split integral agree; tolerance/limit failure retains diagnostic; singular pole or declared invalid domain does not produce certified result. Test budget exhaustion and warning propagation.",
+      "implementation": "methods/quadrature.py",
+      "test_mapping": "test_quadrature, test_adaptive_partial_and_odd_simpson",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "adversarial warning and budget coverage audit pending"
+      "remaining": "Explicit split/warning-limit and discontinuity falsifier evidence incomplete"
     },
     "B3": {
       "state": "PARTIAL",
-      "implementation": "linear/PCHIP/cubic/barycentric/Chebyshev",
+      "title": "Interpolation and Chebyshev approximation",
+      "acceptance_criteria": "Linear exact on affine data; PCHIP monotone on dense grid; natural cubic has zero endpoint second derivative within tolerance; polynomial interpolation exact through nodes; duplicates and extrapolation rejected. Compare Runge errors on shared dense grid, no universal improvement assertion.",
+      "implementation": "methods/approximation.py; laboratories.py",
+      "test_mapping": "test_interpolation, test_clamped_cubic, test_runge_and_conditioning, test_interpolation_affine",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "full held-out Runge comparison gate pending"
+      "remaining": "Natural spline endpoint and duplicate/near-duplicate cases require direct reconciliation"
     },
     "B4": {
       "state": "PARTIAL",
-      "implementation": "finite differences, representability, Richardson",
+      "title": "Finite differences and error floor",
+      "acceptance_criteria": "sin derivative cos at x=.3 within 1e-7 for h=1e-4; central p≈2 on smooth interval; reject h that rounds to same x, invalid stencil, zero step. abs at 0 is explicitly not differentiability-certified. Compare one-sided first order on exp.",
+      "implementation": "methods/differentiation.py; laboratories.py",
+      "test_mapping": "test_derivative, test_derivative_linear, test_runge_and_conditioning, test_root_stencil_boundaries",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "nonsmoothness and error-floor experiment audit pending"
+      "remaining": "One-sided exp order and all stencil bounds not independently reconciled"
     },
     "B5": {
       "state": "PARTIAL",
-      "implementation": "bisection/Brent/Newton/vector root, independent residual",
+      "title": "Scalar and vector root laboratory",
+      "acceptance_criteria": "sqrt2 residual and bracket width satisfy stated tolerances; exact endpoint and adjacent-float cases terminate; 1/x crossing domain rejected, flat derivative and no sign change reported. Vector circle/line residual <=1e-9; no claim of all roots. Exhaust budget and inspect status.",
+      "implementation": "methods/roots.py",
+      "test_mapping": "test_root, test_root_linear, test_root_stencil_boundaries, test_gallery",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "all endpoint/adjacent-float and budget cases not independently closed"
+      "remaining": "Adjacent-float and all vector/domain/budget paths require direct evidence"
     },
     "C1": {
       "state": "PARTIAL",
-      "implementation": "dense solve and original residual/condition",
+      "title": "Dense solve and backward error",
+      "acceptance_criteria": "Known 2x2 solution exact within 1e-13; seeded well-conditioned 20x20 cases residual scaled <=1e-12; singular rejected; Hilbert test shows why tiny backward error does not certify forward error. Complex Hermitian test, zero RHS and nonfinite rejection.",
+      "implementation": "methods/algebra.py; laboratories.py",
+      "test_mapping": "test_dense_manufactured, test_rank_and_condition, test_dense_factor_and_permutation_properties",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "full perturbation and RHS edge-case audit pending"
+      "remaining": "20x20 scaled residual, complex multi-RHS, zero RHS cases not individually reconciled"
     },
     "C2": {
       "state": "PARTIAL",
-      "implementation": "LU/QR/Cholesky/SVD reconstruction",
+      "title": "Factorizations and rank",
+      "acceptance_criteria": "A=P L U, Q^H Q=I, A=USVh and LL^H=A reconstructed relative error <=1e-12 on qualified well-conditioned fixtures. Rectangular rank-deficient and complex cases, repeated singular values checked by invariant not vector identity. Indefinite matrix rejected.",
+      "implementation": "methods/algebra.py",
+      "test_mapping": "test_factors, test_dense_factor_and_permutation_properties",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "full complex and rank invariants audit pending"
+      "remaining": "Rectangular complex rank and repeated singular subspaces require direct evidence"
     },
     "C3": {
       "state": "PARTIAL",
-      "implementation": "least squares/minimum norm and conditioning",
+      "title": "Least squares and conditioning experiments",
+      "acceptance_criteria": "Rank-one [[1,1],[2,2]] b=[2,4] gives [1,1]; inconsistent example satisfies A^H r≈0 without zero residual. Wide matrix solution orthogonal to nullspace. Perturbation changes forward error while residual remains small; singular/zero dimensions handled.",
+      "implementation": "methods/algebra.py; laboratories.py",
+      "test_mapping": "test_rank_and_condition, test_least_squares_wide_and_inconsistent, test_runge_and_conditioning",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "perturbation experiment qualification pending"
+      "remaining": "Zero-dimension validation and conditioning trace audit outstanding"
     },
     "C4": {
       "state": "PARTIAL",
-      "implementation": "general and Hermitian eigensolvers, residuals",
+      "title": "Dense eigenanalysis",
+      "acceptance_criteria": "Diagonal and rotation matrices yield correct real/complex spectra, pair residual <=1e-12; Hermitian orthogonality <=1e-12; repeated eigenspace and nonnormal case displayed without unique vector claim. Incorrect Hermitian declaration rejected; zero eigenpair scale defined.",
+      "implementation": "methods/algebra.py",
+      "test_mapping": "test_factors, test_dense_factor_and_permutation_properties",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "repeated and nonnormal case audit pending"
+      "remaining": "Repeated/non-normal/zero-scale and incorrect-Hermitian targeted evidence incomplete"
     },
     "C5": {
       "state": "PARTIAL",
-      "implementation": "CSR/COO, sparse direct, CG, GMRES",
+      "title": "Sparse direct and iterative solves",
+      "acceptance_criteria": "Tridiagonal Poisson and seeded sparse SPD agree with dense oracle on small cases; independent residual meets atol+rtol scale. Reject indefinite CG fixture unless explicit educational trial; GMRES maxiter returns nonconvergence. Duplicate COO, zero rows, malformed indices and memory guard tested.",
+      "implementation": "methods/sparse.py",
+      "test_mapping": "test_sparse, test_csr_duplicate, test_sparse_independent_dense_oracle, test_sparse_diagonal",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "complete malformed/fill and iterative termination audit pending"
+      "remaining": "GMRES maxiter, empty rows and fill/memory guard falsifiers not individually reconciled"
     },
     "D1": {
       "state": "PARTIAL",
-      "implementation": "Euler/RK4, accepted trace and energy",
+      "title": "Transparent fixed-step IVP methods",
+      "acceptance_criteria": "Exponential decay global order near 1 and 4 over declared grids; oscillator numerical energy drift reported; exact t0=tf result, reverse integration and nondividing step reach correct endpoint. Invalid RHS shape/nonfinite returns failure; cancellation safe.",
+      "implementation": "methods/ivp.py",
+      "test_mapping": "test_fixed_orders, test_ivp_constant, test_reverse_and_events, test_gallery",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "full order and cancellation audit pending"
+      "remaining": "Cancellation and zero-duration, malformed RHS targeted gates incomplete"
     },
     "D2": {
       "state": "PARTIAL",
-      "implementation": "RK45/DOP853/Radau/BDF and Jacobian controls",
+      "title": "Adaptive and stiff IVP adapters",
+      "acceptance_criteria": "Two-mode decay matches analytic at common grid <=1e-6 for qualified tolerance; stiff method succeeds under prescribed budget; wrong Jacobian shape and RHS domain rejected. Validate t_eval ordering and reverse integration; compare actual steps against sampled grid.",
+      "implementation": "methods/ivp.py",
+      "test_mapping": "test_stiff, test_live_adaptive_iteration_budget, test_tolerance_axis, test_common_grid_and_failed_levels",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "full two-mode and reverse integration audit pending"
+      "remaining": "Full Jacobian/t_eval invalid shape and all stiff method checks incomplete"
     },
     "D3": {
       "state": "PARTIAL",
-      "implementation": "events and terminal truncation",
+      "title": "Event detection and trajectory diagnostics",
+      "acceptance_criteria": "y'=1, y0=0, event y-2 at t=2 within 1e-8; terminal stops output, wrong direction not reported; forward/backward event convention tested. Multiple crossings and tangent event limitations documented. No states beyond final accepted time.",
+      "implementation": "methods/ivp.py",
+      "test_mapping": "test_event, test_reverse_and_events, test_gallery_variants",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "multiple crossings, reverse direction and tangent audit pending"
+      "remaining": "Multiple-crossing/tangency limits and simultaneous event cases not exhaustively verified"
     },
     "D4": {
       "state": "PARTIAL",
-      "implementation": "Poisson/heat FTCS/BE and discrete checks",
+      "title": "1D Poisson and heat laboratory",
+      "acceptance_criteria": "Poisson sine errors decrease ~4x per h halving; heat discrete modal amplification agrees step-by-step; stable FTCS and BE end time exact; unstable input refused in guarded mode. Nonhomogeneous Poisson boundary fixture verifies RHS sign; grids too small and oversized rejected.",
+      "implementation": "methods/pde.py; references.py; laboratories.py",
+      "test_mapping": "test_poisson_order_and_boundary, test_heat, test_100_heat_modes, test_heat_temporal_spatial",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "full discrete modal and refinement audit pending"
+      "remaining": "Grid caps/explicit unsafe demonstration and boundary cases require direct reconciliation"
     },
     "D5": {
       "state": "PARTIAL",
-      "implementation": "stability and convergence/sweep engine",
+      "title": "Stability regions and convergence engine",
+      "acceptance_criteria": "Euler R(-3) magnitude 2, RK4 R(-2)=1/3, BE R(-3)=.25; contour matches analytical test. Synthetic error h^p returns p; zeros invalid; 3-level heat convergence and tolerance sweep preserve failures, method and effective parameters.",
+      "implementation": "methods/stability.py; experiments.py; laboratories.py",
+      "test_mapping": "test_stability, test_comparison, test_heat_temporal_spatial, test_common_grid_and_failed_levels, test_tampered_study_summary",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "full common-grid and time/space separation audit pending"
+      "remaining": "Contour and all slope-window validity checks not exhaustively reconciled"
     },
     "E1": {
       "state": "PARTIAL",
-      "implementation": "scientific figures, tables, local canvas views",
+      "title": "Scientific rendering and result tables",
+      "acceptance_criteria": "Render all 22 examples (including rejected demonstration) to valid SVG/PNG; inspect plots for units, bounds, mask and actual trace identity. Verify line data equal stored result, log zeros annotated, matrix orientation correct; no missing font or CDN.",
+      "implementation": "render.py; studio/static/plots.js",
+      "test_mapping": "test_all_figures, test_frame_families, native browser screenshots",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "visual acceptance and native browser audit pending"
+      "remaining": "Visual inspection and every linked plot/mask/axis contract pending"
     },
     "E2": {
       "state": "PARTIAL",
-      "implementation": "frame-addressed observed-data rendering and encoding",
+      "title": "Frame-addressed numerical animation",
+      "acceptance_criteria": "Render 450 frame 15s/30fps example or equivalent declared profile and verify count, duration and resolution; no unrecorded trace steps. Cancel/restart without stale frames; absent FFmpeg yields structured unavailable, PNG still works. Inspect first/middle/last frames.",
+      "implementation": "render.py; publishing.py; scripts/publishing_evidence.py",
+      "test_mapping": "test_animation, test_frame_families, test_cancel_animation, real FFmpeg 450-frame probe",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "450-frame probe and all animation-family gates pending"
+      "remaining": "Current native FFmpeg run and visual inspection pending"
     },
     "E3": {
       "state": "PARTIAL",
-      "implementation": "loopback API, worker, workspace and job controls",
+      "title": "Local workspace and jobs API",
+      "acceptance_criteria": "Two concurrent edits conflict rather than overwrite; cancellation and killed worker leave no completed artifact; invalid path, Host/Origin, token and large upload rejected. SDK/API same scientific digest and values. Native Windows spawn test required.",
+      "implementation": "studio/app.py; studio/jobs.py; worker.py",
+      "test_mapping": "test_local_api, test_publication_api, test_study_api, native spawn",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "native spawn and killed-worker gate pending"
+      "remaining": "Killed worker and all request/security/timeout paths not individually reconciled"
     },
     "E4": {
       "state": "PARTIAL",
-      "implementation": "editable local UI, plot interactions and sweep builder",
+      "title": "Interactive scientific editor",
+      "acceptance_criteria": "Browser opens new Q01, edits n, runs, compares values, exports, reloads; repeats for matrix and heat examples. Rejected R02 visible, no false success. Verify actual event trace, stale revision, cancel and responsive layout with real browser offline.",
+      "implementation": "studio/static; studio/app.py",
+      "test_mapping": "test_browser_workflows (mandatory native lane), test_local_api",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "real browser and full interaction gate pending"
+      "remaining": "Current browser and cancel/export workflow evidence pending"
     },
     "E5": {
       "state": "PARTIAL",
-      "implementation": "22 gallery cases and portable publishing",
+      "title": "Experiment gallery and publishing workflow",
+      "acceptance_criteria": "Every gallery case validates and meets its expected status; edit parameter changes numerical data, export/import round-trip preserves hash and masks. At least one real still/contact sheet and video from clean install, browser and CLI parity. R02 expected rejection test.",
+      "implementation": "gallery.py; publishing.py; render.py",
+      "test_mapping": "test_gallery, test_edit_reference, test_variant, test_publish_and_study, real video",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "all-example edit and publication parity gate pending"
+      "remaining": "All individual edits and browser/CLI parity not exhaustively demonstrated"
     },
     "F1": {
       "state": "PARTIAL",
-      "implementation": "installers and installed-wheel qualification workflow",
+      "title": "Installation and offline packaging",
+      "acceptance_criteria": "Native Windows and Ubuntu 3.11/3.12 install and run commands from path containing spaces; core import without studio; offline wheelhouse fresh venv and blocked-network run. Missing optional FFmpeg explained, no install failure. Uninstall cleanly removes venv only.",
+      "implementation": "scripts/qualify.py; installers; lock_wheelhouse.py",
+      "test_mapping": "native matrix; blocked Python socket and offline venv install",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "native OS and offline wheelhouse pending"
+      "remaining": "Current native installer and wheel qualification pending"
     },
     "F2": {
       "state": "PARTIAL",
-      "implementation": "CLI, neutral exchange and resumable experiments",
+      "title": "Headless SDK and ecosystem exchange",
+      "acceptance_criteria": "All documented commands work from installed wheel; invalid input exit 2, failed root exit 3, missing optional exit 4; round-trip portable data retains scientific hash. Mock native adapter explicitly marked fixture; actual neighbor integration unverified unless tested.",
+      "implementation": "cli.py; exchange.py; experiments.py",
+      "test_mapping": "test_cli, test_sweep_resume, test_exchange_semantic_check, installed CLI smoke",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "all documented installed commands and native neighbor integration unverified"
+      "remaining": "Native consumer API integration explicitly unverified; neutral adapter only; all documented command combinations not exhaustively checked"
     },
     "F3": {
       "state": "PARTIAL",
-      "implementation": "reference/adversarial/property tests and CI",
+      "title": "Scientific regression and adversarial qualification",
+      "acceptance_criteria": "All hard scientific gates in A–F and executable references pass; no skip hiding core failure, no test weakening. At least 100 seeded property examples per applicable family, raw results pinned to revision. Actual CI jobs observed before release claim.",
+      "implementation": "tests; .github/workflows/qualification.yml",
+      "test_mapping": "100-case numerical families and Hypothesis; native jobs",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "native final matrix and complete 100-case family audit pending"
+      "remaining": "Current native integrated matrix and exact per-criterion evidence reconciliation pending"
     },
     "F4": {
       "state": "PARTIAL",
-      "implementation": "measured benchmark and dependency audit scripts",
+      "title": "Performance, dependency and provenance review",
+      "acceptance_criteria": "Reproduce benchmark with raw records and correctness gate before timing; no unobserved target called achieved. Every distributed asset has license/provenance; missing mandatory dependency or incompatible license blocks. Report optional exclusions with rationale.",
+      "implementation": "benchmarks/run.py; scripts/constrained_smoke.py; scripts/dependency_audit.py; scripts/vulnerability_scan.py",
+      "test_mapping": "raw timings, constrained smoke, distribution notice/asset inventory and advisory scan",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "actual performance artifacts and redistribution/license review pending"
+      "remaining": "Current measured targets, dependency compatibility, license review and owner approval pending"
     },
     "F5": {
       "state": "PARTIAL",
-      "implementation": "evidence reconciliation and qualification workflow",
+      "title": "Initial release closure",
+      "acceptance_criteria": "All A–F prerequisites reachable and verified or explicit approved deviation, clean install and actual E2E evidence. No hidden advanced extras required. Unknown evidence remains UNVERIFIED; stop with partial disposition rather than declare release. Record commit/tag only with authority.",
+      "implementation": "evidence/ledger.json; evidence/closure-audit.md; scripts/evidence_manifest.py",
+      "test_mapping": "current revision native qualification and per-artifact hashes",
       "evidence": {
-        "commit": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-        "scoped_run": 47619194163,
-        "scope": "54 passed; 1 browser test deferred to native qualification; aggregate evidence, not proof of each acceptance criterion"
+        "commit": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+        "scoped_run": 47624466736,
+        "scope": "observed green scoped suite; browser deliberately excluded; native and individual criterion closure are not inferred"
       },
-      "remaining": "release blocked until all hard gates and license authority close"
+      "remaining": "No release until all hard criteria individually closed or deviation explicitly approved"
     },
     "G1": {
       "state": "OPEN"
@@ -398,13 +488,19 @@
     "G–L untouched and OPEN.",
     "Original specification reference runs are not implementation tests.",
     "No release/tag/merge authorized or performed; Apache-2.0 proposal awaits owner approval.",
-    "Native matrix requested only after integrated implementation and green scoped tests."
+    "Native matrix requested only after integrated implementation and green scoped tests.",
+    "R7 closure pass added code, scientific laboratories, and qualification evidence. See per-package acceptance mapping; no blanket VERIFIED promotion based on aggregate test count."
   ],
   "qualification": {
-    "run": 47619638775,
-    "tested_commit": "4947b59ba8b4628b5c89d2bc914ed6235afbb8e2",
-    "state": "INCOMPLETE",
-    "observed_failure": "Ubuntu 26.04 runner unsupported by pinned Playwright 1.52.0 before browser tests",
-    "remaining": "Observe outstanding native jobs; rerun browser lane on Ubuntu 24.04 LTS; close all remaining acceptance requirements before v1.0."
+    "state": "PENDING",
+    "scoped_predecessor": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+    "scoped_run": 47624466736,
+    "previous_native": {
+      "run": 47619638775,
+      "passed": 6,
+      "total": 7,
+      "limitation": "Linux browser runner incompatibility; previous evidence is not current qualification."
+    },
+    "remaining": "Run exact current candidate on native matrix; inspect jobs and artifacts; reconcile residual hard gates."
   }
 }

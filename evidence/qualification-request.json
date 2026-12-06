@@ -1,7 +1,7 @@
 {
   "schema": "numerics.qualification/v1",
-  "reason": "first integrated native qualification",
-  "scoped_predecessor": "b994843f414724774b808ec6c3dd3ab40ab37c23",
-  "scoped_run": 47619194163,
+  "reason": "A–F consolidated closure qualification",
+  "scoped_predecessor": "1df398bc52b560fdf578eb0ad59c8ff84639ec6a",
+  "scoped_run": 47624466736,
   "release": "UNVERIFIED"
 }

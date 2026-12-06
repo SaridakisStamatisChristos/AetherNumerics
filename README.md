@@ -25,6 +25,8 @@ flowchart LR
 
 22 editable numerical experiments provide analytic fixtures, recorded solver diagnostics, linked scientific plots and portable data. The numerical core is usable independently of the browser and plotting dependencies.
 
+The laboratory also supports checked NPZ/CSV input arrays, explicit trusted in-process callbacks, Runge/conditioning/derivative/heat refinement studies, and verified publication bundles. See [array contracts](docs/ARRAYS.md), [laboratories](docs/LABORATORIES.md), [publishing](docs/PUBLISHING.md), and [recovery](docs/RECOVERY.md).
+
 ## Quick start
 
 ```bash
