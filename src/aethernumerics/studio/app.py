@@ -21,8 +21,8 @@ SLUG=re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
 JOB=re.compile(r"^[0-9a-f]{32}$")
 MAX_BODY=2*1024*1024
 
-def error(status,code,message):
-    return HTTPException(status,detail={"code":code,"message":message,"field_path":None})
+def error(status,code,message,field_path=None,details=None):
+    return HTTPException(status,detail={"code":code,"message":message,"field_path":field_path,"details":details or {}})
 
 class Guard:
     def __init__(self,app,token,port):
@@ -55,7 +55,9 @@ class Guard:
 
 def create_app(workspace,port=8777,token=None):
     token=token or secrets.token_hex(32)
-    root=Path(workspace).resolve();projects=root/"projects";projects.mkdir(parents=True,exist_ok=True)
+    root=Path(workspace).resolve();projects=root/"projects"
+    if projects.is_symlink():raise ValueError("workspace projects directory is a symlink")
+    projects.mkdir(parents=True,exist_ok=True)
     jobs=Jobs(root);lock=threading.RLock()
     @asynccontextmanager
     async def lifespan(app):
@@ -82,7 +84,7 @@ def create_app(workspace,port=8777,token=None):
         finally:tmp.unlink(missing_ok=True)
     def parse(raw):
         try:return validate(raw)
-        except ValueError as exc:raise error(422,"invalid_problem",str(exc))
+        except ValueError as exc:raise error(422,"invalid_problem",str(exc),getattr(exc,"field_path",None))
     def job_record(ident):
         if not JOB.fullmatch(ident):raise error(400,"invalid_id","invalid job id")
         try:return jobs.get(ident)

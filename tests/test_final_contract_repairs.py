@@ -85,3 +85,24 @@ def test_neutral_fields_events_and_spectral_exchange():
     assert f["validity"]==r.outputs["validity"] and f["values"]==r.outputs["magnitude"]
     r=solve(template("R01"))
     assert any(v["role"]=="observed function evaluations" for v in derive(r)["mathstudio-series.json"]["series"])
+
+def test_structural_preflight_rejects_mismatched_shapes_before_solver():
+    from aethernumerics import validate
+    from aethernumerics.validation import StructuralError
+    p=raw("L01");p["inputs"]["rhs"]=[1]
+    with pytest.raises(StructuralError,match="inputs.rhs"):validate(p)
+    r=solve(p);assert r.termination=="invalid_domain" and r.diagnostics["field_path"]=="inputs.rhs"
+    p=raw("O04");p["inputs"]["jacobian_sparsity"]=[[True]]
+    with pytest.raises(StructuralError,match="inputs.jacobian_sparsity"):validate(p)
+    assert solve(p).termination=="invalid_domain"
+    p=raw("L04");p["inputs"]["indices"][0]=1000
+    with pytest.raises(StructuralError,match="inputs.indices"):validate(p)
+    assert solve(p).acceptance=="rejected"
+
+def test_schema_and_runtime_reject_unknown_method_options():
+    import jsonschema
+    from aethernumerics import validate
+    from aethernumerics.schemas import schema_for
+    p=raw("Q01");p["method"]["options"]={"hidden":True}
+    with pytest.raises(jsonschema.ValidationError):jsonschema.validate(p,schema_for("problem"))
+    with pytest.raises(ValueError):validate(p)

@@ -8,6 +8,7 @@ def schema_for(kind):
     model={"problem":Problem,"result":Result,"experiment":ExperimentPlan,"array":ArrayRef,"publication":PublicationPlan}[kind]
     s=model.model_json_schema(by_alias=True)
     if kind=="problem":
+        s["$defs"]["Method"]["properties"]["options"]["maxProperties"]=0
         s["allOf"]=[]
         for k,cls in INPUTS.items():
             methods=sorted(m for x,m in REGISTRY if x==k)

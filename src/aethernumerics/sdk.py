@@ -50,7 +50,7 @@ def capabilities():
             "scipy":scipy.__version__,"methods":list(method_descriptors()),
             "studio":all(importlib.util.find_spec(m) is not None for m in ("fastapi","uvicorn","matplotlib"))}
 
-def validate(problem,*,_counter=None):
+def validate(problem,*,_counter=None,_structural=True):
     p=Problem.model_validate(problem.model_dump(mode="json",by_alias=True) if isinstance(problem,Problem) else problem)
     from .expressions import compile_expression
     def check(v):
@@ -61,6 +61,9 @@ def validate(problem,*,_counter=None):
             for x in v:check(x)
     check(p.inputs)
     if (p.kind,p.method.id) not in REGISTRY: raise ValueError("unsupported method/kind")
+    if _structural:
+        from .validation import check_structure
+        check_structure(p)
     return p
 
 def solve(problem,*,cancel=None,progress=None):
@@ -70,9 +73,9 @@ def solve(problem,*,cancel=None,progress=None):
     if trusted:
         c=Counter(problem.problem.budget,cancel,progress)
         c.callbacks=problem.callbacks
-        p=validate(problem.problem,_counter=c)
+        p=validate(problem.problem,_counter=c,_structural=False)
     else:
-        p=validate(problem)
+        p=validate(problem,_structural=False)
         c=Counter(p.budget,cancel,progress)
     provenance={"numpy":np.__version__,"scipy":scipy.__version__,"dtype":"float64",
                 "units":dict(p.units),"tolerances":p.tolerances.model_dump(),"budget":p.budget.model_dump(),
@@ -80,6 +83,10 @@ def solve(problem,*,cancel=None,progress=None):
                 "platform":platform.platform(),"version":importlib.metadata.version("aethernumerics") }
     try:
         c.check()
+        from .validation import structural_issues
+        issues=structural_issues(p)
+        if issues:
+            raise Stop("invalid_domain","; ".join(path+": "+message for path,message in issues),{"diagnostics":{"field_path":issues[0][0],"validation_issues":[{"field_path":path,"message":message} for path,message in issues]}})
         data=REGISTRY[p.kind,p.method.id](p,c)
         from .references import attach_reference
         data=attach_reference(p,data)
