@@ -71,5 +71,22 @@ run(studio,"-m","aethernumerics.cli","animate",OUT/"root-result","--plan",plan,"
 publication=WORK/"small publication.json";publication.write_text(json.dumps({"timeline":{"frames":3,"fps":3,"width":640,"height":480}}),encoding="utf-8")
 run(studio,"-m","aethernumerics.cli","publish",OUT/"root-result","--plan",publication,"--out",OUT/"publication",cwd=WORK)
 run(studio,"-m","aethernumerics.cli","lab","runge","--out",OUT/"runge.json",cwd=WORK)
+# Installed CLI study, recovery and exit semantics.
+plan=WORK/"comparison plan.json"
+base={"id":"qualification","kind":"quadrature","method":{"id":"trapezoid"},"inputs":{"function":{"expr":"x*x"},"bounds":[0,1],"panels":8}}
+plan.write_text(json.dumps({"base":base,"parameter":"panels","levels":[8,16,32],"reference":1/3}),encoding="utf-8")
+run(studio,"-m","aethernumerics.cli","compare",plan,"--out",OUT/"study",cwd=WORK)
+run(studio,"-m","aethernumerics.cli","compare",plan,"--out",OUT/"study","--resume",cwd=WORK)
+run(studio,"-m","aethernumerics.cli","render-study",OUT/"study","--out",OUT/"convergence.svg",cwd=WORK)
+run(studio,"-m","aethernumerics.cli","recover",OUT/"root-result",cwd=WORK)
+for fmt in ("json","npz"):
+    run(studio,"-m","aethernumerics.cli","export",OUT/"root-result","--format",fmt,"--out",OUT/("root."+fmt),cwd=WORK)
+invalid=WORK/"invalid project.json";invalid.write_text("{}",encoding="utf-8")
+assert subprocess.run([str(studio),"-m","aethernumerics.cli","validate",str(invalid)],cwd=WORK,capture_output=True).returncode==2
+run(studio,"-m","aethernumerics.cli","new","--template","R02","--out",WORK/"pole.json",cwd=WORK)
+assert subprocess.run([str(studio),"-m","aethernumerics.cli","solve",str(WORK/"pole.json"),"--out",str(OUT/"pole")],cwd=WORK,capture_output=True).returncode==3
+# Venv removal must not remove user projects or result bundles.
+shutil.rmtree(studio_dir)
+assert not studio_dir.exists() and (WORK/"root project.json").is_file() and (OUT/"root-result"/"manifest.json").is_file()
 # Wheelhouse itself is an artifact; no dependency wheels are bundled into the application wheel.
 print("Native clean-wheel and offline wheelhouse qualification completed.")

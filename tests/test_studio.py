@@ -27,6 +27,8 @@ def test_local_api(tmp_path):
         assert rec["state"]=="completed",rec
         r=client.get("/api/v1/results/"+ident+"/artifact/result.json",headers=headers)
         assert r.json()["problem_digest"]==p.digest()
+        from aethernumerics import solve,Result
+        assert Result.model_validate(r.json()).scientific_digest()==solve(p).scientific_digest()
         assert client.get("/api/v1/results/"+ident+"/artifact/table.csv",headers=headers).status_code==200
         assert client.get("/api/v1/results/"+ident+"/artifact/invalid",headers=headers).status_code==400
         assert client.post("/api/v1/validate",content=b"x"*(2*1024*1024+1),headers=headers).status_code==413

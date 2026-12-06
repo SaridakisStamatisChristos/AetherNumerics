@@ -58,12 +58,43 @@ def test_browser_workflows(tmp_path):
             other.close()
             page.reload();page.locator("#projects button").filter(has_text="Q01").click()
             expect(page.get_by_label("panels",exact=True)).to_have_value("32")
+            from aethernumerics import solve,Result
+            def browser_result():
+                with page.expect_download() as info:page.locator("#json").click()
+                return Result.model_validate_json(Path(info.value.path()).read_bytes())
+            def assert_sdk_parity():
+                p=json.loads(page.locator("#raw").input_value())
+                a=browser_result();b=solve(p)
+                assert a.problem_digest==b.problem_digest and a.scientific_digest()==b.scientific_digest()
+                return a
             page.locator("#gallery button").filter(has_text="L01").click();run()
+            before=browser_result()
+            page.get_by_label("rhs",exact=True).fill("[2,3]")
+            page.get_by_label("rhs",exact=True).press("Tab")
+            run();after=assert_sdk_parity();assert after.outputs["solution"]!=before.outputs["solution"]
+            page.get_by_role("button",name="Save",exact=True).click()
+            expect(page.locator("#message")).to_contain_text("Saved revision")
+            page.reload();page.locator("#projects button").filter(has_text="L01").click()
+            assert json.loads(page.locator("#raw").input_value())["inputs"]["rhs"]==[2,3]
             page.locator("#gallery button").filter(has_text="D01").click();run()
+            before=browser_result()
+            page.get_by_label("panels",exact=True).fill("24");page.get_by_label("panels",exact=True).press("Tab")
+            run();after=assert_sdk_parity();assert len(after.outputs["nodes"])!=len(before.outputs["nodes"])
+            page.get_by_role("button",name="Save",exact=True).click()
+            expect(page.locator("#message")).to_contain_text("Saved revision")
+            page.reload();page.locator("#projects button").filter(has_text="D01").click()
+            expect(page.get_by_label("panels",exact=True)).to_have_value("24");run()
             page.locator("#view").select_option("heat");expect(page.locator("#interactive")).to_be_visible()
             page.locator("#frame").fill("3");expect(page.locator("#plot-note")).to_contain_text("Recorded time")
             out=Path(os.environ["AETHER_ARTIFACTS"]);out.mkdir(parents=True,exist_ok=True)
             page.screenshot(path=str(out/"heat-studio.png"),full_page=True)
+            page.locator("#gallery button").filter(has_text="O03").click();run()
+            r=assert_sdk_parity();assert r.outputs["events"][0]["times"][0]==pytest.approx(2,abs=1e-8)
+            page.locator("#view").select_option("events")
+            expect(page.locator("#interactive")).to_be_visible()
+            with page.expect_download() as info:page.locator("#svg").click()
+            assert "event 0 / state 0" in Path(info.value.path()).read_text(encoding="utf-8")
+            page.screenshot(path=str(out/"event-studio.png"),full_page=True)
             page.locator("#gallery button").filter(has_text="R01").click();run()
             with page.expect_download() as info:page.locator("#png").click()
             assert info.value.suggested_filename=="figure.png"
