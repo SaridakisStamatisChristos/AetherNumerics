@@ -110,7 +110,8 @@ def test_C2_C4_repeated_subspaces_and_eigen_scale():
     q=p("dense","eig",{"matrix":[[0,0],[0,0]]})
     r=solve(q);assert r.diagnostics["eigenpair_residuals"]==[0,0]
     q["inputs"]["matrix"]=[[1e200,1e200],[0,1e200]]
-    r=solve(q);assert r.acceptance=="residual_accepted" and r.diagnostics["scaled_nonnormality_frobenius"]>0
+    r=solve(q);assert r.acceptance=="candidate_only" and r.diagnostics["scaled_nonnormality_frobenius"]>0
+    assert r.diagnostics["individual_eigenpair_residuals_accepted"] and not r.diagnostics["eigenvector_basis_accepted"]
     q["method"]["id"]="eigh";assert solve(q).acceptance=="rejected"
 
 def test_C5_empty_row_memory_and_gmres_limit():

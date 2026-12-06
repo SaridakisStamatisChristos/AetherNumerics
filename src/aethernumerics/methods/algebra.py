@@ -136,9 +136,23 @@ def dense(p,c):
         unscaled=comm*scale*scale
         diag={"eigenpair_residuals":errors,"unique_vectors_claimed":False,"nonnormality_frobenius":float(unscaled) if np.isfinite(unscaled) else None,"scaled_nonnormality_frobenius":comm,"nonnormality_scale":float(scale)}
         if m=="eigh":diag["orthogonality_error"]=relative_error(V.conj().T@V-np.eye(cols),np.eye(cols))
-        accepted=all(e is not None and e<=t.residual_atol+t.residual_rtol for e in errors) and diag.get("orthogonality_error",0.)<=t.residual_atol+t.residual_rtol
+        # Small individual eigenpair residuals do not imply a usable basis.
+        # A conservative numerical conditioning guard is not a proof of
+        # exact defectiveness or forward eigenvalue accuracy.
+        sv=linalg.svdvals(V)
+        cond=float(sv[0]/sv[-1]) if sv[-1]>0 else None
+        if cond is not None and not np.isfinite(cond):cond=None
+        limit=float(1/np.sqrt(np.finfo(float).eps))
+        basis_ok=cond is not None and cond<=limit
+        residual_ok=all(e is not None and e<=t.residual_atol+t.residual_rtol for e in errors) and diag.get("orthogonality_error",0.)<=t.residual_atol+t.residual_rtol
+        diag.update({"eigenvector_condition_2":cond,"eigenvector_condition_limit":limit,
+                     "eigenvector_condition_status":"finite" if cond is not None else "unbounded_or_unrepresentable",
+                     "eigenvector_basis_accepted":bool(basis_ok and residual_ok),
+                     "individual_eigenpair_residuals_accepted":bool(residual_ok),
+                     "diagonalizability_certified":False})
         return outcome({"matrix":arr(A),"eigenvalues":arr(vals),"eigenvectors":arr(V)},diag,
-                       acceptance="residual_accepted" if accepted else "rejected")
+                       acceptance="residual_accepted" if residual_ok and basis_ok else "candidate_only" if residual_ok else "rejected",
+                       warnings=("Eigenvector basis numerically ill-conditioned; individual eigenpair residuals do not establish diagonalizability.",) if not basis_ok else ())
     error=relative_error(reconstructed-A,A);diag["reconstruction_error"]=error
     ok=error<=t.residual_atol+t.residual_rtol and diag.get("orthogonality_error",0.)<=t.residual_atol+t.residual_rtol
     return outcome({"matrix":arr(A),**output},diag,acceptance="residual_accepted" if ok else "rejected")

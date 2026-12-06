@@ -346,10 +346,15 @@ class Counter:
     def check(self, evaluations=0, iterations=0, memory=0):
         if self.cancel and self.cancel():
             raise Stop("cancelled","cancel requested")
-        if (time.monotonic()-self.start>self.budget.wall_seconds or
-            self.evaluations+evaluations>self.budget.max_evaluations or
-            self.iterations+iterations>self.budget.max_iterations or memory>self.budget.max_memory_bytes):
-            raise Stop("budget_exhausted","resource budget exceeded")
+        elapsed=time.monotonic()-self.start
+        checks=(("wall_seconds",elapsed,self.budget.wall_seconds),
+                ("max_evaluations",self.evaluations+evaluations,self.budget.max_evaluations),
+                ("max_iterations",self.iterations+iterations,self.budget.max_iterations),
+                ("max_memory_bytes",memory,self.budget.max_memory_bytes))
+        exceeded=[{"limit":name,"required":needed,"allowed":limit} for name,needed,limit in checks if needed>limit]
+        if exceeded:
+            message="; ".join(f"{e['limit']} exceeded: required {e['required']}, allowed {e['allowed']}" for e in exceeded)
+            raise Stop("budget_exhausted",message,{"diagnostics":{"budget_exceeded":exceeded}})
         self.peak_estimated_bytes=max(self.peak_estimated_bytes,memory)
         self.evaluations+=evaluations
         self.iterations+=iterations
@@ -360,7 +365,9 @@ class Counter:
                 self.last_progress=now
     def backend_checkpoint(self):
         # Conservative call bound when a backend does not expose iteration events.
-        if self.backend_calls>=self.budget.max_iterations:raise Stop("budget_exhausted","backend observation-call budget exceeded")
+        if self.backend_calls>=self.budget.max_iterations:
+            limit=self.budget.max_iterations;needed=self.backend_calls+1
+            raise Stop("budget_exhausted",f"max_iterations (backend observation calls) exceeded: required {needed}, allowed {limit}",{"diagnostics":{"budget_exceeded":[{"limit":"max_iterations","scope":"backend_observation_calls","required":needed,"allowed":limit}]}})
         self.backend_calls+=1;self.check()
     def report(self):
         from .memory import peak_rss_bytes

@@ -46,9 +46,10 @@ def quadrature(p,c):
                                    points=pts or None,limit=min(c.budget.max_iterations,10000),full_output=1)
             val,err,info=raw[:3]
             c.check(iterations=int(info["last"]))
-            messages=[str(w.message) for w in caught]+([str(raw[3])] if len(raw)>3 else [])
+            messages=[str(w.message) for w in caught if issubclass(w.category,integrate.IntegrationWarning)]+([str(raw[3])] if len(raw)>3 else [])
+            other=[{"category":w.category.__name__,"message":str(w.message)} for w in caught if not issubclass(w.category,integrate.IntegrationWarning)]
             return outcome({"value":sign*val,"nodes":samples,"values":values},
-                           {"estimated_absolute_error":err,"backend_evaluations":info["neval"],"certificate":False},
+                           {"estimated_absolute_error":err,"backend_evaluations":info["neval"],"certificate":False,"non_integration_warnings":other},
                            {"kind":"function_evaluations","observed":True,"completeness":"complete"},
                            termination="failed" if messages else "completed",acceptance="rejected" if messages else "estimate_only",
                            warnings=messages)

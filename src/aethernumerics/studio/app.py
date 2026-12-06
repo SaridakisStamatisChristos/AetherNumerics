@@ -116,7 +116,17 @@ def create_app(workspace,port=8777,token=None):
         except (ValueError,TypeError) as exc:raise error(422,"invalid_variant",str(exc))
     @app.get("/api/v1/projects")
     def list_projects():
-        return [load(p.stem).model_dump(mode="json",by_alias=True) for p in sorted(projects.glob("*.json")) if not p.is_symlink()]
+        records=[]
+        for path in sorted(projects.glob("*.json")):
+            if not SLUG.fullmatch(path.stem) or path.is_symlink() or not path.is_file():continue
+            try:
+                p=load(path.stem)
+                if p.id==path.stem:records.append(p.model_dump(mode="json",by_alias=True))
+            except (HTTPException,OSError,ValueError):
+                # A damaged or foreign file must not hide valid projects.
+                # Explicit retrieval still reports the underlying error.
+                continue
+        return records
     @app.post("/api/v1/projects",status_code=201)
     def create(raw:dict):
         p=parse(raw)
