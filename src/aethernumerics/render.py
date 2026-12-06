@@ -79,7 +79,7 @@ def plot_series(result,view):
         z=[series(o["nodes"],o["solution"],"solution","solution")]
         if isinstance(o.get("reference_values"),(list,tuple)):z.append(series(o["nodes"],o["reference_values"],"analytic reference","reference_values"))
         return z
-    if view in ("trajectory","phase") and ("times" in o or "accepted_times" in o) and "nodes" not in o:
+    if view in ("trajectory","phase","events") and ("times" in o or "accepted_times" in o) and "nodes" not in o:
         t=o.get("times",o.get("accepted_times"));v=np.asarray(o.get("states",o.get("accepted_states")))
         if v.ndim!=2 or not v.size:raise ValueError("empty trajectory")
         if view=="phase":
@@ -89,6 +89,12 @@ def plot_series(result,view):
         if "reference_values" in o:
             ref=np.asarray(o["reference_values"])
             if ref.shape==v.shape:z.extend(series(t,ref[:,j],"reference "+str(j),"reference_values") for j in range(v.shape[1]))
+        if view=="events":
+            for event in o.get("events",[]):
+                if event["times"]:
+                    for j in range(v.shape[1]):
+                        item=series(event["times"],[row[j] for row in event["states"]],"event "+str(event["event_index"])+" / state "+str(j),"events")
+                        item["scatter"]=True;z.append(item)
         return z
     if view=="steps" and len(o.get("accepted_times",[]))>1:
         t=o["accepted_times"];return [series(t[1:],np.abs(np.diff(t)),"actual accepted step sizes","accepted_times")]
@@ -133,12 +139,13 @@ def figure(result,spec=None):
         data=plot_series(r,spec.view)
         for k,item in enumerate(data):
             x=np.asarray(item["x"],dtype=float);y=np.asarray(item["y"],dtype=float)
-            ax.plot(x,y,marker="." if spec.view in ("eigenvalues","evaluations") else None,
-                    linestyle="none" if spec.view in ("eigenvalues","evaluations") else "-",label=item["label"])
+            scatter=spec.view in ("eigenvalues","evaluations") or item.get("scatter",False)
+            ax.plot(x,y,marker="o" if scatter else None,
+                    linestyle="none" if scatter else "-",label=item["label"])
         if spec.view in ("eigenvalues",):ax.set_xlabel("Re(lambda)");ax.set_ylabel("Im(lambda)")
         elif spec.view in ("samples","approximation","solution","evaluations"):
             ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"solution" if spec.view=="solution" else "f"))
-        elif spec.view in ("trajectory","steps","energy"):
+        elif spec.view in ("trajectory","steps","energy","events"):
             ax.set_xlabel(_label(r,"t"));ax.set_ylabel("state / step / invariant (see unit metadata)")
         elif spec.view=="phase":ax.set_xlabel("state 0");ax.set_ylabel("state 1")
         else:ax.set_xlabel("recorded index");ax.set_ylabel(spec.view.replace("_"," "))

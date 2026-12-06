@@ -16,7 +16,7 @@ function status(text){$("status").textContent=text;}
 function setButtons(){ $("publish").disabled=!!job||!resultId;$("publish-study").disabled=!!job||!studyId;$("png").disabled=!resultId; $("cancel").disabled=!job;$("run").disabled=!!job||!problem;$("compare").disabled=!!job||!problem; for(const id of ["csv","npz","json","svg"])$(id).disabled=!resultId; }
 function changed(){if(result)status("Stale · problem edited");$("raw").value=JSON.stringify(problem,null,2);$("title").textContent=problem.title||problem.id;}
 function remember(){undo.push(clone(problem));if(undo.length>50)undo.shift();redo=[];}
-function choose(p,isSaved=false){if(job){message("Cancel the active run before switching projects.");return;}problem=clone(p);saved=isSaved;undo=[];redo=[];result=null;resultId=null;study=null;studyId=null;$("study-rows").replaceChildren();generation++;views={};currentView="overview";$("view").replaceChildren(new Option("Scientific plate","overview"));$("interactive").hidden=true;$("frame").disabled=true;$("play").disabled=true;stopPlay();if(plotUrl)URL.revokeObjectURL(plotUrl);$("figure").hidden=true;$("empty").hidden=false;$("diagnostics").replaceChildren();$("rows").replaceChildren();$("field").replaceChildren();status("Ready");message();inspector();setButtons();}
+function choose(p,isSaved=false){if(job){message("Cancel the active run before switching projects.");return;}problem=clone(p);saved=isSaved;undo=[];redo=[];result=null;resultId=null;study=null;studyId=null;$("study-rows").replaceChildren();$("study-plot").hidden=true;$("study-export").disabled=true;$("publication-files").replaceChildren();generation++;views={};currentView="overview";$("view").replaceChildren(new Option("Scientific plate","overview"));$("interactive").hidden=true;$("frame").disabled=true;$("play").disabled=true;stopPlay();if(plotUrl)URL.revokeObjectURL(plotUrl);$("figure").hidden=true;$("empty").hidden=false;$("diagnostics").replaceChildren();$("rows").replaceChildren();$("field").replaceChildren();status("Ready");message();inspector();setButtons();}
 function fieldEditor(root,obj,key,label){const val=obj[key],wrap=document.createElement("label");wrap.textContent=label;let el;
   if(typeof val==="boolean"){el=document.createElement("select");for(const v of [true,false]){const op=document.createElement("option");op.value=String(v);op.textContent=String(v);el.append(op);}el.value=String(val);}
   else if(typeof val==="number"){el=document.createElement("input");el.type="number";el.step="any";el.value=String(val);}
@@ -72,10 +72,14 @@ function setupViews(){
 function drawPreview(){
  if(!result||currentView==="overview")return;const v=views[currentView];if(!v)return;
  const frame=Number($("frame").value);
+ const units=result.provenance?.units||{},u=k=>k+" ["+(units[k]||"unspecified")+"]";
  let data=v,opts={bounds:zoom,selected,scatter:currentView==="eigenvalues"||currentView==="evaluations"||currentView==="samples"&&result.trace.kind==="function_evaluations"};
  if(v.heat){const state=v.states[frame],all=v.states.flat();let lo=Infinity,hi=-Infinity;for(const x of all){lo=Math.min(lo,x);hi=Math.max(hi,x);}const p=Math.max((hi-lo)*.05,1e-9);
   data=[NumericalPlot.series(v.x,state,"recorded field","states")];if(v.reference)data.push(NumericalPlot.series(v.x,v.reference[frame],"analytic reference","reference_values"));opts.bounds=zoom||[v.x[0],v.x[v.x.length-1],lo-p,hi+p];$("plot-note").textContent="Recorded time "+v.times[frame]+" · no interpolated solver steps";
  }else{opts.reveal=frame;$("plot-note").textContent="Recorded data · display reveal only · long series preview decimated, full table/export preserved";}
+ if(["trajectory","steps","energy","events"].includes(currentView)){opts.xlabel=u("t");opts.ylabel=currentView==="steps"?u("t"):"state / invariant (see unit metadata)";}
+ else if(["samples","approximation","solution","heat","evaluations"].includes(currentView)){opts.xlabel=u("x");opts.ylabel=u(["solution","heat"].includes(currentView)?"solution":"f");}
+ else if(currentView==="eigenvalues"){opts.xlabel="Re(lambda)";opts.ylabel="Im(lambda)";}
  plotState=NumericalPlot.plot($("interactive"),data,opts);
 }
 $("view").onchange=()=>{stopPlay();zoom=null;currentView=$("view").value;const v=views[currentView];$("interactive").hidden=!v;$("figure").hidden=!!v;$("frame").disabled=!v;$("play").disabled=!v;if(v){const n=v.heat?v.states.length:Math.max(...v.map(s=>s.x.length));$("frame").max=Math.max(0,n-1);$("frame").value=v.heat?0:n-1;drawPreview();}else{$("plot-note").textContent="";}};
@@ -94,7 +98,7 @@ $("run").onclick=()=>runJob("/jobs",problem);
 $("cancel").onclick=async()=>{try{if(job)await api("/jobs/"+job+"/cancel","POST",{});}catch(e){message(e.message);}};
 async function download(name,path){try{const r=await api(path),url=URL.createObjectURL(await r.blob()),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){message(e.message);}}
 for(const [button,name] of [["csv","table.csv"],["npz","arrays.npz"],["json","result.json"]])$(button).onclick=()=>download(name,"/results/"+resultId+"/artifact/"+name);
-$("svg").onclick=()=>download("figure.svg","/results/"+resultId+"/figure?theme="+theme);
+$("svg").onclick=()=>download("figure.svg","/results/"+resultId+"/figure?theme="+theme+"&view="+encodeURIComponent(currentView));
 $("theme").onclick=()=>{theme=theme==="paper"?"dark":"paper";document.body.classList.toggle("dark",theme==="dark");plot().catch(e=>message(e.message));};
 async function finishStudy(record){
  studyId=record.study_id;study=await (await api("/studies/"+record.study_id)).json();$("study-export").disabled=false;

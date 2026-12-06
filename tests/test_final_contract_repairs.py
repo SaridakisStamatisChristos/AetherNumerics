@@ -55,3 +55,13 @@ def test_simultaneous_terminal_endpoint_metadata():
     assert all(t<=r.outputs["accepted_times"][-1] for e in r.outputs["events"] for t in e["times"])
     for item in r.diagnostics["terminal_endpoint_coincidences"]:
         assert not item["direction_verified"] and item["time"]==r.outputs["accepted_times"][-1]
+
+def test_event_render_uses_actual_event_coordinates(tmp_path):
+    from aethernumerics.render import plot_series,render
+    r=solve(template("O03"))
+    series=plot_series(r,"events")
+    events=[s for s in series if s.get("scatter")]
+    assert len(events)==1
+    assert events[0]["x"]==r.outputs["events"][0]["times"]
+    assert events[0]["y"]==[v[0] for v in r.outputs["events"][0]["states"]]
+    render(r,{"width":640,"height":480,"view":"events"},tmp_path/"events.svg")
