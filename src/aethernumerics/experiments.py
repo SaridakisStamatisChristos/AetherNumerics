@@ -34,6 +34,8 @@ class ExperimentPlan(Contract):
     output: str = "value"
     norm: Literal["absolute","linf","l2-discrete"] = "absolute"
     reference_metric: Literal["continuum","semidiscrete"] = "continuum"
+    error_scope: Literal["native_grid","final_time","common_grid"] = "native_grid"
+    common_grid: Annotated[tuple[Real,...],Field(min_length=2,max_length=100000)] | None = None
     coupled_step_mu: Annotated[Real,Field(gt=0,le=.5)] | None = None
     slope_window: tuple[StrictInt,StrictInt] = (0,3)
     refinement: Literal["level","inverse_level"] = "inverse_level"
@@ -47,6 +49,10 @@ class ExperimentPlan(Contract):
             target,key=(self.base.tolerances,a.parameter.split(".",1)[1]) if a.parameter.startswith("tolerances.") else (self.base.inputs,a.parameter)
             if key not in type(target).model_fields or type(getattr(target,key)) not in (float,int):
                 raise ValueError("variation parameter must be a scalar numerical input or tolerance")
+        if self.error_scope=="common_grid":
+            if self.base.kind not in ("ivp","interpolation","approximation") or self.common_grid is None or any(a>=b for a,b in zip(self.common_grid,self.common_grid[1:])):raise ValueError("common grid requires ordered coordinates and supported problem kind")
+        elif self.common_grid is not None:raise ValueError("common grid requires common_grid error scope")
+        if self.error_scope=="final_time" and self.base.kind not in ("heat","ivp"):raise ValueError("final-time error scope requires time-dependent problem")
         if self.reference_metric=="semidiscrete" and self.base.kind!="heat":raise ValueError("semidiscrete reference is a heat-specific contract")
         if self.coupled_step_mu is not None and (self.base.kind!="heat" or len(axes)!=1 or axes[0].parameter!="panels"):
             raise ValueError("coupled step refinement requires a heat panels axis")
@@ -87,6 +93,11 @@ def child_problem(p,levels):
         group,key=("tolerances",axis.parameter.split(".",1)[1]) if axis.parameter.startswith("tolerances.") else ("inputs",axis.parameter)
         existing=raw[group][key]
         raw[group][key]=int(value) if type(existing) is int and value.is_integer() else value
+    if p.common_grid is not None:
+        key="sampling" if p.base.kind=="ivp" else "queries"
+        grid=list(p.common_grid)
+        if p.base.kind=="ivp" and raw["inputs"]["t_span"][1]<raw["inputs"]["t_span"][0]:grid.reverse()
+        raw["inputs"][key]=grid
     if p.coupled_step_mu is not None:
         q=raw["inputs"];q["step"]=p.coupled_step_mu*(q["length"]/q["panels"])**2/q["diffusivity"]
     return Problem.model_validate(raw)
@@ -102,6 +113,9 @@ def child_error(p,r):
         if err is None or r.diagnostics.get("reference_status")!="compared":return None
         a=np.asarray(err,dtype=float)
         if not a.size or not np.all(np.isfinite(a)):return None
+        if p.error_scope=="final_time":
+            if a.ndim<2 or not a.shape[0]:return None
+            a=a[-1]
         if p.norm=="absolute" and a.ndim==0:e=float(abs(a))
         elif p.norm=="linf":e=float(np.max(abs(a)))
         elif p.norm=="l2-discrete" and a.ndim in (1,2) and "grid_spacing" in r.diagnostics:
@@ -121,14 +135,18 @@ def summarize(p,rows):
         monotone=all(a>b for a,b in zip(hh,hh[1:])) or all(a<b for a,b in zip(hh,hh[1:]))
         logs=np.log(hh)
         if monotone and np.ptp(logs)>0 and all(e is not None and e>0 and math.isfinite(e) for e in win):
-            candidate=float(np.polyfit(logs,np.log(win),1)[0])
+            # Fixed-order two-pass regression avoids BLAS-thread-dependent fits.
+            xs=[math.log(v) for v in hh];ys=[math.log(v) for v in win]
+            mx=math.fsum(xs)/len(xs);my=math.fsum(ys)/len(ys)
+            den=math.fsum((v-mx)**2 for v in xs)
+            candidate=math.fsum((a-mx)*(b-my) for a,b in zip(xs,ys))/den if den else float("nan")
             if math.isfinite(candidate):slope=candidate
     return {"h":h,"observed_orders":orders,"slope":slope,"slope_window":window,"failure_count":sum(e is None for e in errors)}
 
 def compare(plan,*,out=None,resume=False,cancel=None,progress=None):
     p=ExperimentPlan.model_validate(plan)
     axes=p.resolved_axes();rows=[];h=[]
-    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":3}}
+    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":4}}
     identity=hashlib.sha256(canonical(contract)).hexdigest()
     root=None
     if out is not None:
@@ -165,7 +183,8 @@ def compare(plan,*,out=None,resume=False,cancel=None,progress=None):
         if progress:progress({"completed":len(rows),"total":math.prod(len(a.levels) for a in axes)})
     result={"schema":"numerics.experiment.result/v1","identity":identity,"axes":[a.model_dump(mode="json") for a in axes],
             "rows":rows,"reference":p.reference,"norm":p.norm,"reference_metric":p.reference_metric,"coupled_step_mu":p.coupled_step_mu,
-            "grid_policy":"analytic reference at each declared native grid" if p.reference is None else "scalar reference",**summarize(p,rows)}
+            "error_scope":p.error_scope,"common_grid":list(p.common_grid) if p.common_grid is not None else None,
+            "grid_policy":"explicit common coordinates" if p.common_grid is not None else "final-time native spatial grid" if p.error_scope=="final_time" else "analytic reference at each declared native grid" if p.reference is None else "scalar reference",**summarize(p,rows)}
     if root is not None:write_atomic(root/"experiment.json",result)
     return result
 
@@ -174,7 +193,7 @@ def verify_study(root,plan):
     """Validate identities and child manifests before publishing a completed study."""
     import json
     root=Path(root);p=ExperimentPlan.model_validate(plan)
-    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":3}}
+    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":4}}
     if (root/"plan.json").read_bytes()!=canonical(contract):raise ValueError("study plan mismatch")
     identity=hashlib.sha256(canonical(contract)).hexdigest()
     f=root/"experiment.json"
@@ -182,7 +201,7 @@ def verify_study(root,plan):
     study=json.loads(f.read_bytes())
     combinations=list(product(*(a.levels for a in p.resolved_axes())))
     if study.get("schema")!="numerics.experiment.result/v1" or study.get("identity")!=identity or len(study["rows"])!=len(combinations):raise ValueError("study identity mismatch")
-    if study.get("axes")!=[a.model_dump(mode="json") for a in p.resolved_axes()] or study.get("reference")!=p.reference or study.get("norm")!=p.norm or study.get("reference_metric")!=p.reference_metric or study.get("coupled_step_mu")!=p.coupled_step_mu:raise ValueError("study semantic contract mismatch")
+    if study.get("axes")!=[a.model_dump(mode="json") for a in p.resolved_axes()] or study.get("reference")!=p.reference or study.get("norm")!=p.norm or study.get("reference_metric")!=p.reference_metric or study.get("coupled_step_mu")!=p.coupled_step_mu or study.get("error_scope")!=p.error_scope or study.get("common_grid")!=(list(p.common_grid) if p.common_grid is not None else None):raise ValueError("study semantic contract mismatch")
     for row,levels in zip(study["rows"],combinations):
         key=hashlib.sha256(canonical({"identity":identity,"levels":list(levels)})).hexdigest()
         if row.get("key")!=key or row["levels"]!=list(levels):raise ValueError("study child identity mismatch")

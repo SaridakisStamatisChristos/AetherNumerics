@@ -43,6 +43,7 @@ def scalar_root(p,c):
             c.check(iterations=int(r.iterations))
             data=result(r.root,r.converged,r.flag)
             data["diagnostics"]["effective_x_rtol"]=effective
+            data["diagnostics"]["effective_x_atol"]=t.x_atol or float(np.nextafter(0.,1.))
             if effective!=t.x_rtol:data["warnings"]=("Brent relative tolerance raised to backend floor",)
             return data
         df=scalar_eval(q.derivative,c) if q.derivative and m=="safeguarded" else None
@@ -98,6 +99,7 @@ def vector_root(p,c):
     history=[]
     def raw(x):return np.array([f(*x) for f in funcs])
     def fun(x):
+        c.backend_checkpoint()
         r=raw(x)/scales
         history.append(infnorm(r));return r
     c.check(memory=n*n*32)

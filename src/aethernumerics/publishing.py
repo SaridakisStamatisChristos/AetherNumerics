@@ -26,7 +26,8 @@ def study_result(root):
                   provenance={"study_identity":study["identity"],"child_digests":[row.get("result",{}).get("problem_digest") for row in study["rows"]],
                               "derived_from_verified_study":True})
 
-def _sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()
+def _sha(f):
+    with f.open("rb") as stream:return hashlib.file_digest(stream,"sha256").hexdigest()
 
 def publish(result,out,plan=None,*,cancel=None,progress=None):
     from PIL import Image,ImageOps,ImageDraw
@@ -85,6 +86,7 @@ def verify_publication(path,result=None,plan=None):
     timeline=json.loads((path/"timeline.json").read_bytes())
     if timeline["result_digest"]!=m["result_digest"] or timeline["frames"]!=p.timeline.frames or timeline["fps"]!=p.timeline.fps:raise ValueError("publication timeline mismatch")
     with zipfile.ZipFile(path/"frames.zip") as z:
+        if sum(v.file_size for v in z.infolist())>1024**3+2*1024*1024:raise ValueError("publication archive exceeds disk budget")
         names=z.namelist()
         if len(names)!=len(set(names)) or set(names)!={"manifest.json"}|{f"frame-{i:06}.png" for i in range(p.timeline.frames)}:
             raise ValueError("publication frame member mismatch")

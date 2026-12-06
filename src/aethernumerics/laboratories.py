@@ -51,8 +51,8 @@ def heat_refinement(mode="temporal",panels=32,final_time=.025):
     p["inputs"].update(panels=panels,final_time=final_time)
     if mode=="temporal":
         levels=[final_time/n for n in (10,20,40,80)]
-        plan={"base":p,"parameter":"step","levels":levels,"reference_metric":"semidiscrete","norm":"linf","refinement":"level","slope_window":[0,4]}
+        plan={"base":p,"parameter":"step","levels":levels,"reference_metric":"semidiscrete","error_scope":"final_time","norm":"linf","refinement":"level","slope_window":[0,4]}
     else:
         p["inputs"]["step"]=.1/panels**2
-        plan={"base":p,"parameter":"panels","levels":[panels//2,panels,panels*2],"reference_metric":"continuum","coupled_step_mu":.1,"norm":"linf","slope_window":[0,3]}
+        plan={"base":p,"parameter":"panels","levels":[panels//2,panels,panels*2],"reference_metric":"continuum","error_scope":"final_time","coupled_step_mu":.1,"norm":"linf","slope_window":[0,3]}
     return {"schema":"numerics.laboratory/v1","kind":"heat-"+mode,"study":compare(plan)}

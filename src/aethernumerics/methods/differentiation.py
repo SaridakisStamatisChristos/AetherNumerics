@@ -27,5 +27,6 @@ def derivative(p,c):
         if abs(ratio-2)>1e-8:fail("actual refinement ratio incompatible with Richardson")
         v=(ratio**2*d2-d1)/(ratio**2-1);diag={"estimated_error":abs(v-d2),"certificate":False}
     else:v,pts,vals=stencil(q.step,m);diag={"certificate":False,"smooth_assumption":q.smooth_assumption}
-    diag["actual_stencil"]=pts
+    diag.update({"actual_stencil":pts,"requested_step":q.step,"actual_spacings":[b-a for a,b in zip(pts,pts[1:])],
+                 "differentiability_certified":False,"smooth_assumption":q.smooth_assumption})
     return outcome({"value":v,"nodes":pts,"values":vals},diag,acceptance="estimate_only")

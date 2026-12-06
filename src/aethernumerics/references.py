@@ -17,7 +17,7 @@ EDITABLE={"Q01":{"bounds","panels"},"Q02":{"bounds","panels"},"Q03":{"bounds","p
           "Q04":{"bounds","panels"},"P01":{"queries"},"P03":{"queries","degree"},"P04":{"point","step","domain","smooth_assumption"},
           "R01":{"bracket","initial"},"R03":{"initial"},"O01":{"step","t_span","sampling","max_step"},
           "O02":{"step","t_span","sampling","max_step"},"O03":{"step","t_span","sampling","max_step"},
-          "O04":{"step","t_span","sampling","max_step"},"D01":{"panels","step","final_time","diffusivity","guarded"},"D02":{"panels"}}
+          "O04":{"step","t_span","sampling","max_step"},"D01":{"panels","step","final_time","diffusivity","guarded","sampling_stride"},"D02":{"panels"}}
 
 def attach_reference(p,data):
     if not p.reference or data.get("acceptance")=="rejected":return data

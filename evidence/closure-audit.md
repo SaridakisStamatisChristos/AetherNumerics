@@ -15,3 +15,5 @@ Batch 4 (E1/E2/E5): fixed scientific ranges, explicit supported plot views, dete
 Batch 5 (E3/E4/E5): publication worker orchestration, process-tree cancellation, parent verification, browser profile selection, ZIP/MP4/plate/contact-sheet downloads, view-specific SVG export and study publishing. Browser executes no arbitrary code and uses allowlisted artifact paths.
 
 Batch 4 and 5 scoped runs 47622996464 and 47623115300 passed. Batch 6 (A5/D5/F2/F3): NPY header validation before allocation, explicit dead-writer recovery, semantic recomputation of sweep summaries, actual neutral Grid/MathStudio/Scholar exchange artifacts and adversarial tamper/crash tests. No native consumer compatibility claim.
+
+Batch 6 scoped run 47623518476: 93 passed, one native browser lane deferred. Batch 7: measured process RSS, common-grid and final-time refinement contracts, explicit heat output stride, finite opaque backend observation budget, direct PNG export, bounded frame disk output, missing performance workloads and native installer/wrapper execution. Seeded 100-case Gauss, dense/factor/eigen, sparse and heat families plus adversarial boundaries. Qualification pending.

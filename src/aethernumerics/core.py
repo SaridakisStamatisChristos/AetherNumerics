@@ -180,6 +180,7 @@ class Heat(Contract):
     step: Annotated[Real,Field(gt=0)] = .0001
     final_time: Annotated[Real,Field(ge=0)] = .01
     guarded: StrictBool = True
+    sampling_stride: Annotated[StrictInt,Field(ge=1,le=100000)] = 1
 
 class Stability(Contract):
     real: tuple[Real,Real] = (-4.,2.)
@@ -287,6 +288,7 @@ class Counter:
         self.evaluations=0
         self.iterations=0
         self.peak_estimated_bytes=0
+        self.backend_calls=0
     def check(self, evaluations=0, iterations=0, memory=0):
         if self.cancel and self.cancel():
             raise Stop("cancelled","cancel requested")
@@ -299,6 +301,11 @@ class Counter:
         self.iterations+=iterations
         if self.progress:
             self.progress(self.report())
+    def backend_checkpoint(self):
+        # Conservative call bound when a backend does not expose iteration events.
+        if self.backend_calls>=self.budget.max_iterations:raise Stop("budget_exhausted","backend observation-call budget exceeded")
+        self.backend_calls+=1;self.check()
     def report(self):
-        return {"evaluations":self.evaluations,"iterations":self.iterations,"wall_seconds":time.monotonic()-self.start,
+        from .memory import peak_rss_bytes
+        return {"backend_observation_calls":self.backend_calls,"process_peak_rss_bytes":peak_rss_bytes(),"rss_scope":"process lifetime peak; not incremental or hard limit","evaluations":self.evaluations,"iterations":self.iterations,"wall_seconds":time.monotonic()-self.start,
                 "memory_limit":"preflight estimate only","peak_estimated_bytes":self.peak_estimated_bytes}

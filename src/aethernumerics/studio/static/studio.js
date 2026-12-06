@@ -72,7 +72,7 @@ function setupViews(){
 function drawPreview(){
  if(!result||currentView==="overview")return;const v=views[currentView];if(!v)return;
  const frame=Number($("frame").value);
- let data=v,opts={bounds:zoom,selected,scatter:currentView==="eigenvalues"||currentView==="evaluations"};
+ let data=v,opts={bounds:zoom,selected,scatter:currentView==="eigenvalues"||currentView==="evaluations"||currentView==="samples"&&result.trace.kind==="function_evaluations"};
  if(v.heat){const state=v.states[frame],all=v.states.flat();let lo=Infinity,hi=-Infinity;for(const x of all){lo=Math.min(lo,x);hi=Math.max(hi,x);}const p=Math.max((hi-lo)*.05,1e-9);
   data=[NumericalPlot.series(v.x,state,"recorded field","states")];if(v.reference)data.push(NumericalPlot.series(v.x,v.reference[frame],"analytic reference","reference_values"));opts.bounds=zoom||[v.x[0],v.x[v.x.length-1],lo-p,hi+p];$("plot-note").textContent="Recorded time "+v.times[frame]+" · no interpolated solver steps";
  }else{opts.reveal=frame;$("plot-note").textContent="Recorded data · display reveal only · long series preview decimated, full table/export preserved";}
@@ -115,7 +115,7 @@ function publicationPlan(){
 }
 $("publish").onclick=()=>runJob("/results/"+resultId+"/publish",publicationPlan());
 $("publish-study").onclick=()=>runJob("/studies/"+studyId+"/publish",publicationPlan());
-$("png").onclick=()=>{ $("publication-controls").open=true;message("Publish a result to export the verified full-HD PNG plate, portrait and contact sheet.");$("publish").focus();};
+$("png").onclick=()=>download("figure.png","/results/"+resultId+"/figure?format=png&theme="+theme+"&view="+encodeURIComponent(currentView));
 async function finishPublication(record){
  const ident=record.publication_id,m=await (await api("/publications/"+ident)).json();
  const root=$("publication-files");root.replaceChildren();

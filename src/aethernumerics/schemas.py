@@ -3,7 +3,9 @@ from .experiments import ExperimentPlan
 from .sdk import REGISTRY
 
 def schema_for(kind):
-    model={"problem":Problem,"result":Result,"experiment":ExperimentPlan}[kind]
+    from .arrays import ArrayRef
+    from .publishing import PublicationPlan
+    model={"problem":Problem,"result":Result,"experiment":ExperimentPlan,"array":ArrayRef,"publication":PublicationPlan}[kind]
     s=model.model_json_schema(by_alias=True)
     if kind=="problem":
         s["allOf"]=[]

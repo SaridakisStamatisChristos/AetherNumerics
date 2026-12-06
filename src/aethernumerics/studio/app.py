@@ -198,12 +198,13 @@ def create_app(workspace,port=8777,token=None):
         if name!="publication.json" and name not in m["artifacts"]:raise error(400,"invalid_artifact","artifact not allowed")
         return FileResponse(p/name,filename=name)
     @app.get("/api/v1/results/{ident}/figure")
-    def plot(ident:str,theme:str="paper",view:str="overview"):
+    def plot(ident:str,theme:str="paper",view:str="overview",format:str="svg"):
         from ..render import figure
         import io
         r=load_bundle(result_path(ident))
+        if format not in ("png","svg"):raise error(400,"invalid_format","figure must be PNG or SVG")
         try:fig=figure(r,{"theme":theme,"width":1280,"height":720,"view":view})
         except ValueError as exc:raise error(422,"invalid_render",str(exc))
-        buf=io.BytesIO();fig.savefig(buf,format="svg",metadata={"Date":None});fig.clear()
-        return Response(buf.getvalue(),media_type="image/svg+xml")
+        buf=io.BytesIO();fig.savefig(buf,format=format,metadata={"Date":None} if format=="svg" else {"Software":"AetherNumerics"});fig.clear()
+        return Response(buf.getvalue(),media_type="image/svg+xml" if format=="svg" else "image/png")
     return app

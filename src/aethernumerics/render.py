@@ -257,7 +257,10 @@ def animate(result,out,*,frames=450,fps=30,width=1280,height=720,theme="paper",c
     out=Path(out)
     if out.exists():raise FileExistsError(out)
     out.parent.mkdir(parents=True,exist_ok=True)
-    stage=Path(tempfile.mkdtemp(prefix=".frames-",dir=out.parent));records=[];previous_source=None;previous_file=None
+    stage=Path(tempfile.mkdtemp(prefix=".frames-",dir=out.parent));records=[];previous_source=None;previous_file=None;total_bytes=0
+    disk_limit=1024**3
+    if shutil.disk_usage(out.parent).free<min(disk_limit,frames*width*height//4):
+        shutil.rmtree(stage);raise OSError("insufficient free disk for requested frame plan")
     try:
         for i in range(frames):
             if cancel and cancel():raise InterruptedError("animation cancelled")
@@ -265,10 +268,12 @@ def animate(result,out,*,frames=450,fps=30,width=1280,height=720,theme="paper",c
             if source==previous_source:shutil.copyfile(previous_file,stage/name)
             else:render(r,{"width":width,"height":height,"frame":source,"theme":theme},stage/name)
             previous_source=source;previous_file=stage/name
+            total_bytes+=(stage/name).stat().st_size
+            if total_bytes>disk_limit:raise OSError("frame output exceeded 1 GiB disk budget")
             records.append({"index":i,"source_index":source,"file":name,"sha256":hashlib.sha256((stage/name).read_bytes()).hexdigest()})
             if progress:progress({"completed":i+1,"total":frames})
         manifest={"schema":"numerics.frames/v1","result_digest":r.scientific_digest(),"problem_digest":r.problem_digest,"fps":fps,"frames":frames,"duration":str(Fraction(frames,fps)),
-                  "width":width,"height":height,"theme":theme,"source_kind":kind,"source_count":count,"interpolation":"none; recorded samples held","records":records}
+                  "width":width,"height":height,"theme":theme,"source_kind":kind,"source_count":count,"frame_bytes":total_bytes,"interpolation":"none; recorded samples held","records":records}
         (stage/"manifest.json").write_bytes(canonical(manifest))
         if out.exists():raise FileExistsError(out)
         stage.rename(out)

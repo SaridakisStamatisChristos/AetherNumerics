@@ -20,7 +20,7 @@ function views(r){
  if(o.energy)v.energy=[series(o.times,o.energy,"declared oscillator energy","energy")];
  if(o.brackets?.length){v.brackets=[0,1,2].map((j)=>series(indices(o.brackets.length),o.brackets.map(row=>row[j]),["lower","upper","evaluated candidate"][j],"brackets"));}
  if(o.evaluations?.length)v.evaluations=[series(o.evaluations.map(a=>a[0]),o.evaluations.map(a=>a[1]),"observed evaluations","evaluations")];
- if(o.reference_error!==undefined){const e=flatten(o.reference_error);if(e.every(x=>x===null||finite(x)))v.error=[series(indices(e.length),e,"signed reference error","reference_error")];}
+ if(o.reference_error!==undefined){const e=flatten(o.reference_error);if(e.every(x=>x===null||finite(x))){v.error=[series(indices(e.length),e,"signed reference error","reference_error")];v.absolute_error=[series(indices(e.length),e.map(x=>x===null?null:Math.abs(x)),"absolute reference error","reference_error")];}}
  if(o.residual){const z=flatten(o.residual);if(z.every(x=>finite(x)))v.residual=[series(indices(z.length),z,"original residual","residual")];}
  for(const field of ["history","residual_history"]){if(o[field]?.length)v[field]=[series(indices(o[field].length),o[field],"observed "+field,field)];}
  const singular=o.s||r.diagnostics.singular_values;if(singular?.length)v.spectrum=[series(indices(singular.length),singular,"singular values",o.s?"s":null)];
@@ -48,7 +48,7 @@ function plot(canvas,seriesList,opts={}){
  seriesList.forEach((s,j)=>{
   const count=opts.reveal===undefined?s.x.length:Math.min(opts.reveal+1,s.x.length),stride=Math.max(1,Math.ceil(count/4000));ctx.strokeStyle=palette[j%palette.length];ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;ctx.beginPath();let started=false;
   for(let i=0;i<count;i+=stride){const x=s.x[i],y=s.y[i];if(!finite(x)||!finite(y)){started=false;continue;}const a=mapx(x),b=mapy(y);if(started)ctx.lineTo(a,b);else ctx.moveTo(a,b);started=true;hit.push({x:a,y:b,index:i,field:s.field});}
-  ctx.stroke();if(count<=100||opts.scatter){for(let i=0;i<count;i+=stride){if(finite(s.x[i])&&finite(s.y[i])){ctx.beginPath();ctx.arc(mapx(s.x[i]),mapy(s.y[i]),3,0,Math.PI*2);ctx.fill();}}}
+  if(!opts.scatter)ctx.stroke();if(count<=100||opts.scatter){for(let i=0;i<count;i+=stride){if(finite(s.x[i])&&finite(s.y[i])){ctx.beginPath();ctx.arc(mapx(s.x[i]),mapy(s.y[i]),3,0,Math.PI*2);ctx.fill();}}}
   if(opts.selected?.field===s.field&&finite(s.x[opts.selected.index])&&finite(s.y[opts.selected.index])){ctx.beginPath();ctx.arc(mapx(s.x[opts.selected.index]),mapy(s.y[opts.selected.index]),7,0,Math.PI*2);ctx.stroke();}
  });
  ctx.restore();let lx=pad.l;
