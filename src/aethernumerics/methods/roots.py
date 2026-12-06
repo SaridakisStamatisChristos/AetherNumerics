@@ -98,6 +98,7 @@ def vector_root(p,c):
     if scales.shape!=(n,) or np.any(scales<=0):fail("positive residual scales required")
     funcs=[compile_expression(s,c) for s in q.functions]
     if any(len(s.variables)!=n for s in q.functions):fail("function arity mismatch")
+    if any(s.variables!=q.functions[0].variables for s in q.functions):fail("root expressions must share ordered variables")
     xscales=np.ones(n) if q.variable_scales is None else np.asarray(q.variable_scales)
     if xscales.shape!=(n,) or np.any(xscales<=0):fail("positive variable scales required")
     history=[];points=[]

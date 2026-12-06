@@ -103,7 +103,15 @@ def child_problem(p,levels):
     return Problem.model_validate(raw)
 
 def child_error(p,r):
-    if r.acceptance=="rejected":return None
+    if r.acceptance=="rejected" or r.termination not in ("completed","converged"):return None
+    if p.error_scope=="common_grid":
+        expected=list(p.common_grid)
+        if p.base.kind=="ivp" and p.base.inputs.t_span[1]<p.base.inputs.t_span[0]:expected.reverse()
+        actual=r.outputs.get("times" if p.base.kind=="ivp" else "queries")
+        if actual!=expected:return None
+    if p.error_scope=="final_time":
+        expected=p.base.inputs.final_time if p.base.kind=="heat" else p.base.inputs.t_span[1]
+        if not r.outputs.get("times") or r.outputs["times"][-1]!=expected:return None
     if p.reference is not None:
         v=r.outputs.get(p.output)
         if type(v) not in (float,int):return None
@@ -146,7 +154,7 @@ def summarize(p,rows):
 def compare(plan,*,out=None,resume=False,cancel=None,progress=None):
     p=ExperimentPlan.model_validate(plan)
     axes=p.resolved_axes();rows=[];h=[]
-    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":4}}
+    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":5}}
     identity=hashlib.sha256(canonical(contract)).hexdigest()
     root=None
     if out is not None:
@@ -193,7 +201,7 @@ def verify_study(root,plan):
     """Validate identities and child manifests before publishing a completed study."""
     import json
     root=Path(root);p=ExperimentPlan.model_validate(plan)
-    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":4}}
+    contract={"plan":p.model_dump(mode="json",by_alias=True),"backend":{"numpy":np.__version__,"scipy":scipy.__version__,"aethernumerics":importlib.metadata.version("aethernumerics"),"implementation_contract":5}}
     if (root/"plan.json").read_bytes()!=canonical(contract):raise ValueError("study plan mismatch")
     identity=hashlib.sha256(canonical(contract)).hexdigest()
     f=root/"experiment.json"

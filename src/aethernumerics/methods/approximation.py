@@ -10,6 +10,12 @@ def interpolate(p,c):
     x=np.asarray(q.nodes);y=np.asarray(q.values);z=np.asarray(q.queries)
     c.check(memory=(len(x)+len(z))*48,iterations=len(z))
     if not q.extrapolate and (z.min()<x[0] or z.max()>x[-1]):fail("query outside interpolation support")
+    span=x[-1]/2-x[0]/2
+    spacing=np.diff(x)
+    if not np.all(np.isfinite(spacing)) or not np.isfinite(span) or span<=0:fail("unrepresentable knot geometry")
+    relative_spacing=float(np.min(spacing/2)/span)
+    near=relative_spacing<=32*np.finfo(float).eps
+    if m=="barycentric" and near:fail("near-duplicate knots: barycentric interpolation is ill-conditioned")
     if m=="linear":
         v=np.interp(z,x,y)
         if q.extrapolate:
@@ -32,9 +38,9 @@ def interpolate(p,c):
             if len(x)>65:fail("barycentric degree cap")
             f=BarycentricInterpolator(x,y,random_state=0)
         v=f(z);nodal=f(x)
-    diagnostics={"nodal_error":infnorm(nodal-y),"min_node_spacing":float(np.min(np.diff(x))),"extrapolation":q.extrapolate}
+    diagnostics={"nodal_error":infnorm(nodal-y),"min_node_spacing":float(np.min(spacing)),"relative_min_node_spacing":relative_spacing,"near_duplicate_knots":bool(near),"extrapolation":q.extrapolate}
     if m=="cubic":diagnostics["endpoint_second_derivatives"]=arr(f([x[0],x[-1]],2))
-    return outcome({"nodes":arr(x),"values":arr(y),"queries":arr(z),"approximation":arr(v)},diagnostics)
+    return outcome({"nodes":arr(x),"values":arr(y),"queries":arr(z),"approximation":arr(v)},diagnostics,warnings=("Near-duplicate knots; accuracy may be degraded.",) if near else ())
 
 @register("approximation","chebyshev")
 def approximate(p,c):

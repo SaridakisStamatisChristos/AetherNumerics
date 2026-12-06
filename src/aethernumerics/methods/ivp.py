@@ -13,6 +13,8 @@ def ivp(p,c):
     y0=np.asarray(q.initial);n=len(y0);a,b=q.t_span
     direction=1 if b>=a else -1
     if len(q.functions)!=n or any(len(s.variables)!=n+1 for s in q.functions):fail("RHS dimension/arity mismatch")
+    variables=q.functions[0].variables
+    if any(s.variables!=variables for s in q.functions):fail("RHS expressions must share ordered time/state variables")
     funcs=[compile_expression(s,c) for s in q.functions]
     def rhs(time,y):return finite([f(time,*y) for f in funcs])
     sample=None if q.sampling is None else np.asarray(q.sampling)
@@ -65,7 +67,7 @@ def ivp(p,c):
                        {"kind":"accepted_steps","observed":True,"completeness":"complete"})
     events=[]
     for ev in q.events:
-        if len(ev.function.variables)!=n+1:fail("event arity mismatch")
+        if ev.function.variables!=variables:fail("event ordered time/state variables mismatch")
         evaluator=compile_expression(ev.function,c)
         def event(time,y,fn=evaluator):return fn(time,*y)
         event.direction=ev.direction;event.terminal=ev.terminal
@@ -84,7 +86,7 @@ def ivp(p,c):
     if q.atol_vector is not None and (len(q.atol_vector)!=n or any(v<=0 for v in q.atol_vector)):fail("invalid atol vector")
     if q.jacobian is not None:
         if m not in ("radau","bdf"):fail("Jacobian supported for stiff methods only")
-        if len(q.jacobian)!=n or any(len(row)!=n for row in q.jacobian) or any(len(e.variables)!=n+1 for row in q.jacobian for e in row):fail("Jacobian shape/arity mismatch")
+        if len(q.jacobian)!=n or any(len(row)!=n for row in q.jacobian) or any(e.variables!=variables for row in q.jacobian for e in row):fail("Jacobian shape/arity mismatch")
         jf=[[compile_expression(e,c) for e in row] for row in q.jacobian]
         options["jac"]=lambda time,y:finite([[f(time,*y) for f in row] for row in jf])
     if q.jacobian_sparsity is not None:
@@ -117,7 +119,9 @@ def ivp(p,c):
         for j,event in enumerate(events):
             if not any(t==sol.t[-1] for t in found[j]["times"]):
                 value=event(float(sol.t[-1]),sol.y[:,-1])
-                if value==0.:endpoint_candidates.append({"event_index":j,"time":float(sol.t[-1]),"event_value":0.,"direction_verified":False})
+                # Backend localization is authoritative. A small endpoint value
+                # alone cannot establish a second directional crossing.
+                if value==0.:endpoint_candidates.append({"event_index":j,"time":float(sol.t[-1]),"event_value":0.,"state":arr(sol.y[:,-1]),"direction_verified":False})
     return outcome({"times":arr(sample),"states":arr(ss),"accepted_times":arr(sol.t),"accepted_states":arr(sol.y.T),"events":found},
                    {"accepted_steps":len(sol.t)-1,"sampling_kind":sampling_kind,"nfev":sol.nfev,"njev":sol.njev,"nlu":sol.nlu,
                     "terminal_event":sol.status==1,"terminal_endpoint_coincidences":endpoint_candidates,"backend_message":str(sol.message),"global_error_bound":False,
