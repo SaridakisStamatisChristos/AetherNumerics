@@ -15,4 +15,4 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -e ".[studio,test]"
       - run: python -m pytest -q
-      - run: python scripts/schema_snapshots.py --emit
+      - run: python scripts/schema_snapshots.py --check

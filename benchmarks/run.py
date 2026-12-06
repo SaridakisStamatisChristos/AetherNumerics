@@ -14,7 +14,7 @@ import numpy as np
 import scipy
 from scipy import linalg,sparse,integrate
 from scipy.sparse.linalg import spsolve
-from aethernumerics import solve,compare
+from aethernumerics import solve,compare,validate
 from aethernumerics.gallery import template
 from aethernumerics.render import render
 from aethernumerics.memory import peak_rss_bytes
@@ -50,6 +50,13 @@ with tempfile.TemporaryDirectory(prefix="numerical benchmark ") as tmp:
     nodes=np.linspace(0,1,100000);values=2*nodes+1
     p=problem("sampled_quadrature","trapezoid",{"nodes":nodes.tolist(),"values":values.tolist()},budget={"max_iterations":100000})
     bench("trapezoid-100k",lambda:solve(p),lambda r:(accepted(r),np.testing.assert_allclose(r.outputs["value"],2.,atol=1e-12)),dimensions={"nodes":100000})
+    from aethernumerics.core import canonical
+    from aethernumerics.methods.quadrature import fixed
+    bench("trapezoid-validation",lambda:validate(p),lambda q:None if len(q.inputs.nodes)==100000 else (_ for _ in ()).throw(AssertionError()),scope="typed validation only",dimensions={"nodes":100000})
+    bench("trapezoid-kernel",lambda:fixed(nodes,values,"trapezoid"),lambda a:np.testing.assert_allclose(math.fsum(a),2.,atol=1e-12),scope="array contribution kernel only",dimensions={"nodes":100000})
+    result=solve(p)
+    bench("trapezoid-postcheck",lambda:math.fsum(result.outputs["contributions"]),lambda v:np.testing.assert_allclose(v,2.,atol=1e-12),scope="independent stored contribution sum",dimensions={"nodes":100000})
+    bench("trapezoid-serialization",lambda:canonical(result.model_dump(mode="json",by_alias=True)),lambda b:None if len(b)>100000 else (_ for _ in ()).throw(AssertionError()),scope="canonical result serialization only",dimensions={"nodes":100000})
     nodes=np.linspace(0,1,10000);query=np.linspace(0,1,100000)
     p=problem("interpolation","pchip",{"nodes":nodes.tolist(),"values":(2*nodes+1).tolist(),"queries":query.tolist()},budget={"max_iterations":100000})
     bench("pchip-10k-100k",lambda:solve(p),lambda r:(accepted(r),np.testing.assert_allclose(r.outputs["approximation"],2*query+1,atol=1e-12)),dimensions={"nodes":10000,"queries":100000},samples=5,warmup=1)

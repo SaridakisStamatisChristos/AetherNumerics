@@ -1,7 +1,7 @@
 {
   "schema": "numerics.qualification/v1",
-  "reason": "Final consolidated A–F closure with Apache-2.0, graphics and native installed CLI verification",
-  "scoped_predecessor": "51d8a9d6bae52fe049295c7a1b07e08ad2a5cdf8",
-  "scoped_run": 47631276476,
+  "reason": "Full A1–F5 requirement audit: structural validation, grid correctness, provenance, fields, installed schemas, browser parity and installer/benchmark closure",
+  "scoped_predecessor": "1a74d878f2722a0ac55cd04034e64ef5635f1c5d",
+  "scoped_run": 47638010881,
   "release": "UNVERIFIED"
 }

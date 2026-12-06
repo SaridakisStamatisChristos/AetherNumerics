@@ -24,7 +24,7 @@ aethernumerics = "aethernumerics.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-aethernumerics = ["studio/static/*", "examples/*.json"]
+aethernumerics = ["studio/static/*", "examples/*.json", "schema_data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

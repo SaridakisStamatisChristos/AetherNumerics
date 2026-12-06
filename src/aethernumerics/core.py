@@ -293,6 +293,7 @@ class Counter:
         self.iterations=0
         self.peak_estimated_bytes=0
         self.backend_calls=0
+        self.last_progress=0.
     def check(self, evaluations=0, iterations=0, memory=0):
         if self.cancel and self.cancel():
             raise Stop("cancelled","cancel requested")
@@ -304,7 +305,10 @@ class Counter:
         self.evaluations+=evaluations
         self.iterations+=iterations
         if self.progress:
-            self.progress(self.report())
+            now=time.monotonic()
+            if now-self.last_progress>=.1:
+                self.progress(self.report())
+                self.last_progress=now
     def backend_checkpoint(self):
         # Conservative call bound when a backend does not expose iteration events.
         if self.backend_calls>=self.budget.max_iterations:raise Stop("budget_exhausted","backend observation-call budget exceeded")

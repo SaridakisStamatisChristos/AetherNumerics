@@ -597,22 +597,23 @@
     "Original specification reference runs are not implementation tests.",
     "Native matrix requested only after integrated implementation and green scoped tests.",
     "R7 closure pass added code, scientific laboratories, and qualification evidence. See per-package acceptance mapping; no blanket VERIFIED promotion based on aggregate test count.",
-    "Owner authorized license choice and graphical README; Apache-2.0 applied. No merge or release performed."
+    "Owner authorized license choice and graphical README; Apache-2.0 applied. No merge or release performed.",
+    "Prior native artifact inspection: Linux browser screenshots and first/middle/last frames retrieved and inspected; 450 frames, 15 seconds, 1920x1080 verified. Native Ubuntu 3.12 dependency metadata/notice records inspected; no active PyPI advisories reported. Prior 100k sampled trapezoid target missed (0.665710157 s median vs proposed 0.25 s); add phase profiling rather than alter semantics."
   ],
   "qualification": {
-    "state": "FINAL_NATIVE_PENDING",
-    "previous_native": {
-      "commit": "ff2a1b9640606ec5c99dc7a414b7acd5a8a0bc79",
-      "run": 47625636515,
+    "state": "FINAL_NATIVE_REQUESTED",
+    "baseline": {
+      "commit": "5282d864c7222c0e6cbbda6a77b6297db132ff70",
+      "run": 47631496903,
       "passed": 7,
       "total": 7
     },
     "latest_scoped": {
-      "commit": "51d8a9d6bae52fe049295c7a1b07e08ad2a5cdf8",
-      "run": 47631276476,
-      "passed": 116,
+      "commit": "1a74d878f2722a0ac55cd04034e64ef5635f1c5d",
+      "run": 47638010881,
+      "passed": 130,
       "browser_deferred": 1
     },
-    "remaining": "Exact final candidate native jobs and individual scientific acceptance reconciliation. Human visual inspection and external native consumer tests remain unverified."
+    "remaining": "Exact final native evidence and artifact-level reconciliation."
   }
 }
