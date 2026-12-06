@@ -265,6 +265,8 @@ class Result(Contract):
     def validate_result(self):
         if self.termination not in ("completed","converged") and self.acceptance not in ("rejected","candidate_only","not_applicable"):
             raise ValueError("unsuccessful termination cannot claim accepted evidence")
+        if "scientific_problem" in self.provenance and hashlib.sha256(canonical(self.provenance["scientific_problem"])).hexdigest()!=self.problem_digest:
+            raise ValueError("scientific problem provenance does not match digest")
         canonical(self.model_dump(mode="json",by_alias=True))
         return self
     def scientific_digest(self):

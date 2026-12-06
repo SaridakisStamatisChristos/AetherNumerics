@@ -6,3 +6,5 @@ It also contains three materialized neutral formats: grid-table.json (column, fi
 
 Use `aethernumerics exchange pack result --out portable` and `aethernumerics exchange verify portable`.
 Neutral MathStudio packets include time-major recorded scalar fields, sampled stability grids with explicit masks, complex eigenvalue coordinate series, and observed function evaluations. These are neutral fixtures, not a claim that external consumer scene APIs have been qualified. Presentation identity is recorded separately from scientific identity.
+
+Scholar packets include the original normalized scientific problem and its hash, including expression grammar, method and numeric parameters. Older neutral packets remain readable through exact historic derivation checks. Native consumer API integration remains outside the neutral fixture qualification.

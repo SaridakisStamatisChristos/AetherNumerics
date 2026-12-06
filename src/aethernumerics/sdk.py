@@ -101,10 +101,13 @@ def solve(problem,*,cancel=None,progress=None):
         if is_complex(p.inputs.matrix) or is_complex(p.inputs.rhs):provenance["dtype"]="complex128"
     descriptor=next(d for d in method_descriptors() if d["kind"]==p.kind and d["id"]==p.method.id)
     provenance["backend"]=descriptor["backend"]
+    provenance["scientific_problem"]=p.model_dump(mode="json",by_alias=True,exclude={"title","render","id","revision"})
     provenance["presentation_digest"]=p.presentation_digest()
     provenance["method_requested"]=p.method.id
     provenance["method_effective"]=data.get("diagnostics",{}).get("effective_algorithm",p.method.id)
-    return Result(problem_digest=p.digest(),run_id=run_id,started_utc=started,finished_utc=datetime.now(timezone.utc).isoformat(),method=p.method.id,resources=c.report(),provenance=provenance,**data)
+    from hashlib import sha256
+    input_digest=sha256(canonical(provenance["scientific_problem"])).hexdigest()
+    return Result(problem_digest=input_digest,run_id=run_id,started_utc=started,finished_utc=datetime.now(timezone.utc).isoformat(),method=p.method.id,resources=c.report(),provenance=provenance,**data)
 
 from .methods import quadrature, approximation, differentiation, roots
 

@@ -4,12 +4,28 @@ import tempfile
 import shutil
 import hashlib
 import json
-from .core import canonical
+from .core import canonical,Contract
+from typing import Literal,Annotated
+from pydantic import Field,StrictStr
 from .storage import load_bundle,read_member,array_payload
 
 BASE={"manifest.json","result.json","arrays.npz","arrays.json","table.csv"}
 DERIVED={"grid-table.json","mathstudio-series.json","scholar-evidence.json"}
-def derive(r):
+class ExchangeManifest(Contract):
+    schema_: Literal["aether.numeric.exchange/v1"]=Field(alias="schema")
+    producer: Literal["AetherNumerics"]
+    consumer_contract_revision: Literal[1,2,3]=1
+    problem_digest: StrictStr
+    result_digest: StrictStr
+    method: StrictStr
+    termination: StrictStr
+    acceptance: StrictStr
+    provenance: dict
+    consumer_hints: dict[StrictStr,StrictStr]
+    native_integration: Literal["unverified; neutral contracts only"]
+    artifacts: dict[StrictStr,Annotated[StrictStr,Field(pattern=r"^[a-f0-9]{64}$")]]
+
+def derive(r,revision=3):
     arrays,meta=array_payload(r)
     units=dict(r.provenance.get("units",{}));o=r.outputs
     grid={"schema":"aether.grid.numeric-table/v1","result_digest":r.scientific_digest(),
@@ -24,13 +40,13 @@ def derive(r):
     if "nodes" in o and "values" in o:add(o["nodes"],o["values"],"observed samples",units.get("x","unspecified"),units.get("f","unspecified"))
     if "queries" in o and "approximation" in o:add(o["queries"],o["approximation"],"approximation",units.get("x","unspecified"),units.get("f","unspecified"))
     if "nodes" in o and "solution" in o:add(o["nodes"],o["solution"],"field solution",units.get("x","unspecified"),units.get("solution","unspecified"))
-    times=o.get("times",o.get("accepted_times"));states=o.get("states",o.get("accepted_states"))
+    times=o.get("times",o.get("accepted_times") if revision>=2 else None);states=o.get("states",o.get("accepted_states") if revision>=2 else None)
     if times and states and "nodes" not in o:
         for i in range(len(states[0])):
             add(times,[row[i] for row in states],"state "+str(i),units.get("t","unspecified"),units.get("state "+str(i),"unspecified"))
-    if o.get("evaluations"):
+    if revision>=2 and o.get("evaluations"):
         add([row[0] for row in o["evaluations"]],[row[1] for row in o["evaluations"]],"observed function evaluations",units.get("x","unspecified"),units.get("f","unspecified"))
-    if o.get("eigenvalues"):
+    if revision>=2 and o.get("eigenvalues"):
         vals=o["eigenvalues"]
         add([v["re"] if isinstance(v,dict) else v for v in vals],[v["im"] if isinstance(v,dict) else 0 for v in vals],"complex eigenvalues","real part","imaginary part")
     fields=[]
@@ -56,6 +72,11 @@ def derive(r):
              "trace":r.trace,"provenance":r.provenance,"warnings":r.warnings,"limitations":r.limitations,"source":"result.json",
              "claim_scope":"Numerical observation and declared reference comparison; no mathematical certification",
              "consumer_native":False}
+    if revision==1:
+        mathstudio.pop("fields");scholar.pop("claim_scope")
+    if revision>=3:
+        scholar["scientific_problem"]=r.provenance.get("scientific_problem")
+        scholar["problem_specification_status"]="complete normalized portable problem" if r.provenance.get("scientific_problem") and r.provenance.get("portable_problem") else "opaque or unavailable for legacy result"
     return {"grid-table.json":grid,"mathstudio-series.json":mathstudio,"scholar-evidence.json":scholar}
 
 def pack(bundle,out):
@@ -66,7 +87,7 @@ def pack(bundle,out):
     try:
         for name in sorted(BASE):shutil.copyfile(source/name,stage/name)
         for name,data in derive(r).items():(stage/name).write_bytes(canonical(data))
-        result={"schema":"aether.numeric.exchange/v1","producer":"AetherNumerics","problem_digest":r.problem_digest,
+        result={"schema":"aether.numeric.exchange/v1","producer":"AetherNumerics","consumer_contract_revision":3,"problem_digest":r.problem_digest,
                 "result_digest":r.scientific_digest(),"method":r.method,"termination":r.termination,"acceptance":r.acceptance,"provenance":r.provenance,
                 "consumer_hints":{"AetherGrid":"grid-table.json","AetherMathStudio":"mathstudio-series.json","AetherScholar":"scholar-evidence.json"},
                 "native_integration":"unverified; neutral contracts only",
@@ -80,7 +101,8 @@ def pack(bundle,out):
 
 def verify_exchange(path):
     path=Path(path);m=json.loads(read_member(path,"exchange.json"))
-    if m.get("schema")!="aether.numeric.exchange/v1":raise ValueError("unsupported exchange")
+    record=ExchangeManifest.model_validate(m)
+    if record.consumer_hints!={"AetherGrid":"grid-table.json","AetherMathStudio":"mathstudio-series.json","AetherScholar":"scholar-evidence.json"}:raise ValueError("exchange consumer contract mismatch")
     expected=BASE|DERIVED
     if set(m.get("artifacts",{}))!=expected:raise ValueError("invalid exchange members")
     for name,d in m["artifacts"].items():
@@ -88,6 +110,10 @@ def verify_exchange(path):
     r=load_bundle(path)
     if (r.problem_digest,r.scientific_digest(),r.method,r.termination,r.acceptance)!=(m["problem_digest"],m["result_digest"],m["method"],m["termination"],m["acceptance"]):
         raise ValueError("exchange semantic mismatch")
-    for name,value in derive(r).items():
-        if read_member(path,name)!=canonical(value):raise ValueError("derived consumer data mismatch")
+    if m["provenance"]!=r.provenance:raise ValueError("exchange provenance mismatch")
+    # Original v1 packets and the brief unversioned field-extension revision
+    # both remain readable; each must match a complete historic derivation.
+    revisions=(record.consumer_contract_revision,) if "consumer_contract_revision" in m else (1,2)
+    if not any(all(read_member(path,name)==canonical(value) for name,value in derive(r,revision).items()) for revision in revisions):
+        raise ValueError("derived consumer data mismatch")
     return r

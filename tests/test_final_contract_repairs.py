@@ -106,3 +106,25 @@ def test_schema_and_runtime_reject_unknown_method_options():
     p=raw("Q01");p["method"]["options"]={"hidden":True}
     with pytest.raises(jsonschema.ValidationError):jsonschema.validate(p,schema_for("problem"))
     with pytest.raises(ValueError):validate(p)
+
+def test_scholar_packet_has_hash_bound_original_problem(tmp_path):
+    import hashlib,json
+    from aethernumerics.core import canonical
+    from aethernumerics.exchange import pack,verify_exchange
+    p=template("Q01");r=solve(p)
+    root=pack(r.export(tmp_path/"bundle"),tmp_path/"exchange")
+    s=json.loads((root/"scholar-evidence.json").read_bytes())
+    assert s["scientific_problem"]["inputs"]["function"]["expr"]=="x*x"
+    assert hashlib.sha256(canonical(s["scientific_problem"])).hexdigest()==r.problem_digest
+    assert verify_exchange(root).scientific_digest()==r.scientific_digest()
+
+def test_legacy_exchange_consumer_revision(tmp_path):
+    import json,hashlib
+    from aethernumerics.core import canonical
+    from aethernumerics.exchange import pack,verify_exchange,derive
+    r=solve(template("R01"));root=pack(r.export(tmp_path/"bundle"),tmp_path/"exchange")
+    m=json.loads((root/"exchange.json").read_bytes());m.pop("consumer_contract_revision")
+    for name,value in derive(r,1).items():
+        data=canonical(value);(root/name).write_bytes(data);m["artifacts"][name]=hashlib.sha256(data).hexdigest()
+    (root/"exchange.json").write_bytes(canonical(m))
+    assert verify_exchange(root).scientific_digest()==r.scientific_digest()

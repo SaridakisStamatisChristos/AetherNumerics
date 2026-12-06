@@ -44,7 +44,7 @@ def main(argv=None):
     pub=sub.add_parser("publish");pub.add_argument("bundle");pub.add_argument("--plan");pub.add_argument("--out",required=True);pub.add_argument("--study",action="store_true")
     rs=sub.add_parser("render-study");rs.add_argument("study");rs.add_argument("--out",required=True)
     lab=sub.add_parser("lab");lab.add_argument("kind",choices=["runge","conditioning","derivative-floor","heat-temporal","heat-spatial"]);lab.add_argument("--out",required=True)
-    sch=sub.add_parser("schema");sch.add_argument("kind",choices=["problem","result","experiment","array","publication"]);sch.add_argument("--out")
+    sch=sub.add_parser("schema");sch.add_argument("kind",choices=["problem","result","experiment","array","publication","exchange"]);sch.add_argument("--out")
     a=parser.parse_args(argv)
     try:
         if a.command=="recover":
