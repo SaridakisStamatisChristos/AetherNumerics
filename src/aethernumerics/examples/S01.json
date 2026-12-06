@@ -1,0 +1,35 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "S01",
+  "revision": 1,
+  "title": "RK4 stability region",
+  "kind": "stability",
+  "method": {
+    "id": "rk4"
+  },
+  "inputs": {
+    "real": [
+      -4,
+      2
+    ],
+    "imag": [
+      -4,
+      4
+    ],
+    "points": 121
+  },
+  "units": {
+    "real": "1",
+    "imag": "1",
+    "magnitude": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "S01-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "O02",
+  "revision": 1,
+  "title": "Harmonic oscillator",
+  "kind": "ivp",
+  "method": {
+    "id": "rk4"
+  },
+  "inputs": {
+    "functions": [
+      {
+        "expr": "v",
+        "variables": [
+          "t",
+          "x",
+          "v"
+        ],
+        "parameters": {}
+      },
+      {
+        "expr": "-x",
+        "variables": [
+          "t",
+          "x",
+          "v"
+        ],
+        "parameters": {}
+      }
+    ],
+    "initial": [
+      1,
+      0
+    ],
+    "t_span": [
+      0,
+      6.283185307179586
+    ],
+    "step": 0.05
+  },
+  "units": {
+    "t": "s",
+    "x": "1",
+    "v": "1/s"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "O02-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "oscillator"
+  }
+}

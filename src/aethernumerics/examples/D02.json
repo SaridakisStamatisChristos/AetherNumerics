@@ -1,0 +1,39 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "D02",
+  "revision": 1,
+  "title": "Dirichlet Poisson sine mode",
+  "kind": "poisson",
+  "method": {
+    "id": "finite-difference"
+  },
+  "inputs": {
+    "source": {
+      "expr": "pi*pi*sin(pi*x)",
+      "variables": [
+        "x"
+      ],
+      "parameters": {
+        "pi": 3.141592653589793
+      }
+    },
+    "panels": 32
+  },
+  "units": {
+    "x": "1",
+    "f": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "D02-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "poisson-sine"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "R02",
+  "revision": 1,
+  "title": "Pole is not a root",
+  "kind": "scalar_root",
+  "method": {
+    "id": "bisection"
+  },
+  "inputs": {
+    "function": {
+      "expr": "1/x",
+      "variables": [
+        "x"
+      ],
+      "parameters": {}
+    },
+    "bracket": [
+      -1,
+      1
+    ]
+  },
+  "units": {
+    "x": "1",
+    "f": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "R02-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  }
+}

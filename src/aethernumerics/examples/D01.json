@@ -1,0 +1,44 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "D01",
+  "revision": 1,
+  "title": "Heat equation sine mode",
+  "kind": "heat",
+  "method": {
+    "id": "ftcs"
+  },
+  "inputs": {
+    "initial": {
+      "expr": "sin(pi*x)",
+      "variables": [
+        "x"
+      ],
+      "parameters": {
+        "pi": 3.141592653589793
+      }
+    },
+    "panels": 32,
+    "step": 0.00025,
+    "final_time": 0.025,
+    "diffusivity": 1
+  },
+  "units": {
+    "x": "m",
+    "t": "s",
+    "solution": "1",
+    "diffusivity": "m²/s"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "D01-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "heat-sine"
+  }
+}

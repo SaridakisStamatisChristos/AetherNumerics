@@ -1,0 +1,47 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "O01",
+  "revision": 1,
+  "title": "Exponential IVP",
+  "kind": "ivp",
+  "method": {
+    "id": "rk4"
+  },
+  "inputs": {
+    "functions": [
+      {
+        "expr": "-y",
+        "variables": [
+          "t",
+          "y"
+        ],
+        "parameters": {}
+      }
+    ],
+    "initial": [
+      1
+    ],
+    "t_span": [
+      0,
+      1
+    ],
+    "step": 0.025
+  },
+  "units": {
+    "x": "1",
+    "f": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "O01-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "decay"
+  }
+}

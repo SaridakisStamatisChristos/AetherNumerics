@@ -1,0 +1,39 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "P04",
+  "revision": 1,
+  "title": "Central difference of sine",
+  "kind": "derivative",
+  "method": {
+    "id": "central"
+  },
+  "inputs": {
+    "function": {
+      "expr": "sin(x)",
+      "variables": [
+        "x"
+      ],
+      "parameters": {}
+    },
+    "point": 0.3,
+    "step": 0.0001,
+    "smooth_assumption": true
+  },
+  "units": {
+    "x": "1",
+    "f": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "P04-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "cos-derivative"
+  }
+}

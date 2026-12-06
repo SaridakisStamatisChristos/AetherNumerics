@@ -1,0 +1,43 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "L03",
+  "revision": 1,
+  "title": "Rank-deficient minimum norm",
+  "kind": "dense",
+  "method": {
+    "id": "least-squares"
+  },
+  "inputs": {
+    "matrix": [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        2
+      ]
+    ],
+    "rhs": [
+      2,
+      4
+    ]
+  },
+  "units": {
+    "x": "1",
+    "f": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "L03-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "rank-one"
+  }
+}

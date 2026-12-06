@@ -1,0 +1,60 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "O03",
+  "revision": 1,
+  "title": "Terminal event",
+  "kind": "ivp",
+  "method": {
+    "id": "rk45"
+  },
+  "inputs": {
+    "functions": [
+      {
+        "expr": "1",
+        "variables": [
+          "t",
+          "y"
+        ],
+        "parameters": {}
+      }
+    ],
+    "initial": [
+      0
+    ],
+    "t_span": [
+      0,
+      4
+    ],
+    "events": [
+      {
+        "function": {
+          "expr": "y-2",
+          "variables": [
+            "t",
+            "y"
+          ],
+          "parameters": {}
+        },
+        "direction": 1,
+        "terminal": true
+      }
+    ]
+  },
+  "units": {
+    "t": "s",
+    "y": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "O03-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "linear-ivp"
+  }
+}

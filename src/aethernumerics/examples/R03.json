@@ -1,0 +1,51 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "R03",
+  "revision": 1,
+  "title": "Circle and line intersection",
+  "kind": "vector_root",
+  "method": {
+    "id": "hybr"
+  },
+  "inputs": {
+    "functions": [
+      {
+        "expr": "x*x+y*y-1",
+        "variables": [
+          "x",
+          "y"
+        ],
+        "parameters": {}
+      },
+      {
+        "expr": "x-y",
+        "variables": [
+          "x",
+          "y"
+        ],
+        "parameters": {}
+      }
+    ],
+    "initial": [
+      1,
+      1
+    ]
+  },
+  "units": {
+    "x": "1",
+    "f": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "R03-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "circle-line"
+  }
+}

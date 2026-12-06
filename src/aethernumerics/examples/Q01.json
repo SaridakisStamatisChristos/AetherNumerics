@@ -1,0 +1,41 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "Q01",
+  "revision": 1,
+  "title": "Composite integration of x²",
+  "kind": "quadrature",
+  "method": {
+    "id": "trapezoid"
+  },
+  "inputs": {
+    "function": {
+      "expr": "x*x",
+      "variables": [
+        "x"
+      ],
+      "parameters": {}
+    },
+    "bounds": [
+      0,
+      1
+    ],
+    "panels": 16
+  },
+  "units": {
+    "x": "1",
+    "f": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "Q01-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "x2-integral"
+  }
+}

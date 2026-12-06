@@ -1,0 +1,43 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "R01",
+  "revision": 1,
+  "title": "Bracketed square root",
+  "kind": "scalar_root",
+  "method": {
+    "id": "bisection"
+  },
+  "inputs": {
+    "function": {
+      "expr": "x*x-2",
+      "variables": [
+        "x"
+      ],
+      "parameters": {}
+    },
+    "bracket": [
+      1,
+      2
+    ],
+    "assumptions": [
+      "continuous on [1,2]"
+    ]
+  },
+  "units": {
+    "x": "1",
+    "f": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "R01-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "sqrt2"
+  }
+}

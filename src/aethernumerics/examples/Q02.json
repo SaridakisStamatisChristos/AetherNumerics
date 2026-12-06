@@ -1,0 +1,41 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "Q02",
+  "revision": 1,
+  "title": "Signed exponential integral",
+  "kind": "quadrature",
+  "method": {
+    "id": "simpson"
+  },
+  "inputs": {
+    "function": {
+      "expr": "exp(x)",
+      "variables": [
+        "x"
+      ],
+      "parameters": {}
+    },
+    "bounds": [
+      1,
+      0
+    ],
+    "panels": 32
+  },
+  "units": {
+    "x": "1",
+    "f": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "Q02-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "exp-integral"
+  }
+}

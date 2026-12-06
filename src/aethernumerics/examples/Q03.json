@@ -1,0 +1,40 @@
+{
+  "schema": "numerics.problem/v1",
+  "id": "Q03",
+  "revision": 1,
+  "title": "Adaptive sine integral",
+  "kind": "quadrature",
+  "method": {
+    "id": "adaptive"
+  },
+  "inputs": {
+    "function": {
+      "expr": "sin(x)",
+      "variables": [
+        "x"
+      ],
+      "parameters": {}
+    },
+    "bounds": [
+      0,
+      3.141592653589793
+    ]
+  },
+  "units": {
+    "x": "1",
+    "f": "1"
+  },
+  "provenance": [
+    {
+      "kind": "analytic_fixture",
+      "id": "Q03-v1"
+    }
+  ],
+  "render": {
+    "theme": "paper"
+  },
+  "reference": {
+    "kind": "builtin",
+    "id": "sin-integral"
+  }
+}

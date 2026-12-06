@@ -34,6 +34,8 @@ def solve(problem,*,cancel=None,progress=None):
     try:
         c.check()
         data=REGISTRY[p.kind,p.method.id](p,c)
+        from .references import attach_reference
+        data=attach_reference(p,data)
         c.check()
         canonical(data)
     except Stop as exc:
