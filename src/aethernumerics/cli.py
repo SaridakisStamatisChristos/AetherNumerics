@@ -20,9 +20,8 @@ def write_new(path,data):
     return path
 
 def problem(path):
-    p=Path(path)
-    if p.stat().st_size>64*1024*1024:raise ValueError("project exceeds input cap")
-    return Problem.model_validate_json(p.read_bytes())
+    from .arrays import load_project
+    return load_project(path)
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog="aethernumerics")

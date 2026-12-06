@@ -1,0 +1,6 @@
+# A–F closure pass
+
+Baseline: 6b83869e1d36a0724f8584eaf9aa496ad2d17b6a. Original specification preserved unchanged.
+Native run 47619638775: all four clean-wheel jobs, Windows browser/publishing and benchmarks passed; Linux browser failed before execution (unsupported Ubuntu 26.04 Playwright runner). Successor pins 24.04 LTS. No neighbor changes.
+
+Batch 1 (A2–A5/B1–B2): explicit external array import and trusted callable boundary, provenance, method descriptors, adaptive failure traces and Gauss weights. Scoped verification required. All hard requirements remain open until evidence is reconciled.

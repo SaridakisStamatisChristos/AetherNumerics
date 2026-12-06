@@ -16,16 +16,21 @@ def register(kind,*methods):
         return fn
     return decorator
 
+def method_descriptors():
+    return tuple({"kind":k,"id":m,"dtype":["float64","complex128"] if k=="dense" else ["float64"],
+                  "backend":"NumPy/SciPy + bounded reference adapters","portable":True}
+                 for k,m in sorted(REGISTRY))
+
 def capabilities():
     return {"version":importlib.metadata.version("aethernumerics"),"python":sys.version.split()[0],"platform":platform.platform(),"numpy":np.__version__,
-            "scipy":scipy.__version__,"methods":[{"kind":k,"id":m} for k,m in sorted(REGISTRY)],
+            "scipy":scipy.__version__,"methods":list(method_descriptors()),
             "studio":all(importlib.util.find_spec(m) is not None for m in ("fastapi","uvicorn","matplotlib"))}
 
-def validate(problem):
+def validate(problem,*,_counter=None):
     p=Problem.model_validate(problem.model_dump(mode="json",by_alias=True) if isinstance(problem,Problem) else problem)
     from .expressions import compile_expression
     def check(v):
-        if isinstance(v,Expression):compile_expression(v)
+        if isinstance(v,Expression):compile_expression(v,_counter)
         elif isinstance(v,Contract):
             for name in type(v).model_fields:check(getattr(v,name))
         elif isinstance(v,(tuple,list)):
@@ -35,10 +40,19 @@ def validate(problem):
     return p
 
 def solve(problem,*,cancel=None,progress=None):
-    p=validate(problem)
-    c=Counter(p.budget,cancel,progress)
+    from .trusted import TrustedProblem
+    trusted=isinstance(problem,TrustedProblem)
+    if trusted:
+        c=Counter(problem.problem.budget,cancel,progress)
+        c.callbacks=problem.callbacks
+        p=validate(problem.problem,_counter=c)
+    else:
+        p=validate(problem)
+        c=Counter(p.budget,cancel,progress)
     provenance={"numpy":np.__version__,"scipy":scipy.__version__,"dtype":"float64",
-                "units":dict(p.units),"tolerances":p.tolerances.model_dump(),"budget":p.budget.model_dump()}
+                "units":dict(p.units),"tolerances":p.tolerances.model_dump(),"budget":p.budget.model_dump(),
+                "input_provenance":list(p.provenance),"portable_problem":not trusted,"python":sys.version.split()[0],
+                "platform":platform.platform(),"version":importlib.metadata.version("aethernumerics") }
     try:
         c.check()
         data=REGISTRY[p.kind,p.method.id](p,c)

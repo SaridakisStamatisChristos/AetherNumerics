@@ -4,6 +4,7 @@ import numpy as np
 from scipy import integrate
 from scipy.special import roots_legendre
 from ..sdk import register
+from ..core import Stop
 from .common import arr,fail,outcome,scalar_eval,ref_scalar
 
 def fixed(x,y,method):
@@ -32,13 +33,19 @@ def quadrature(p,c):
             if any(not a<t<b for t in pts) or any(x>=y for x,y in zip(pts,pts[1:])):
                 fail("breakpoints must be sorted strictly inside interval")
             samples=[];values=[]
+            c.check(memory=min(c.budget.max_evaluations,10000000)*48)
             def observed(t):
-                v=f(t);samples.append(t);values.append(v);return v
+                try:v=f(t)
+                except Stop as exc:
+                    exc.partial={"outputs":{"nodes":samples,"values":values},"trace":{"kind":"function_evaluations","observed":True,"completeness":"partial"}}
+                    raise
+                samples.append(t);values.append(v);return v
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always")
                 raw=integrate.quad(observed,a,b,epsabs=p.tolerances.atol,epsrel=p.tolerances.rtol,
                                    points=pts or None,limit=min(c.budget.max_iterations,10000),full_output=1)
             val,err,info=raw[:3]
+            c.check(iterations=int(info["last"]))
             messages=[str(w.message) for w in caught]+([str(raw[3])] if len(raw)>3 else [])
             return outcome({"value":sign*val,"nodes":samples,"values":values},
                            {"estimated_absolute_error":err,"backend_evaluations":info["neval"],"certificate":False},
@@ -47,15 +54,18 @@ def quadrature(p,c):
                            warnings=messages)
         if q.breakpoints:fail("breakpoints only supported by adaptive quadrature")
         n=q.panels;c.check(memory=(n+1)*40,iterations=n)
+        weights=None
         if m=="gauss-legendre":
             if n>1024:fail("Gauss order cap")
             z,w=roots_legendre(n)
             x=a/2+b/2+(b/2-a/2)*z
-            y=np.array([f(t) for t in x]);contributions=(b/2-a/2)*w*y
+            y=np.array([f(t) for t in x]);weights=(b/2-a/2)*w;contributions=weights*y
         else:
             x=np.linspace(a,b,n+1)
             if np.any(np.diff(x)<=0):fail("unrepresentable grid")
             y=np.array([f(t) for t in x]);contributions=fixed(x,y,m)
     val=sign*math.fsum(contributions)
-    return outcome({"value":val,"nodes":arr(x),"values":arr(y),"contributions":arr(sign*contributions)},
+    output={"value":val,"nodes":arr(x),"values":arr(y),"contributions":arr(sign*contributions)}
+    if p.kind=="quadrature" and m=="gauss-legendre":output["weights"]=arr(sign*weights)
+    return outcome(output,
                    {"signed":True,"certificate":False},{"kind":"fixed_nodes","observed":True,"completeness":"complete"})
