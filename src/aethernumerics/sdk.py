@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime,timezone
 import numpy as np
 import scipy
-from .core import Problem,Result,Counter,Stop,canonical,Expression,Contract
+from .core import Problem,Result,Counter,Stop,check_json,Expression,Contract,_DERIVE_PROBLEM_DIGEST
 
 REGISTRY={}
 def register(kind,*methods):
@@ -91,7 +91,7 @@ def solve(problem,*,cancel=None,progress=None):
         from .references import attach_reference
         data=attach_reference(p,data)
         c.check()
-        canonical(data)
+        check_json(data)
     except Stop as exc:
         data={**exc.partial,"termination":exc.status,"acceptance":"rejected","warnings":(str(exc),)}
     except (ValueError,ArithmeticError,np.linalg.LinAlgError) as exc:
@@ -105,9 +105,7 @@ def solve(problem,*,cancel=None,progress=None):
     provenance["presentation_digest"]=p.presentation_digest()
     provenance["method_requested"]=p.method.id
     provenance["method_effective"]=data.get("diagnostics",{}).get("effective_algorithm",p.method.id)
-    from hashlib import sha256
-    input_digest=sha256(canonical(provenance["scientific_problem"])).hexdigest()
-    return Result(problem_digest=input_digest,run_id=run_id,started_utc=started,finished_utc=datetime.now(timezone.utc).isoformat(),method=p.method.id,resources=c.report(),provenance=provenance,**data)
+    return Result.model_validate({"problem_digest":"","run_id":run_id,"started_utc":started,"finished_utc":datetime.now(timezone.utc).isoformat(),"method":p.method.id,"resources":c.report(),"provenance":provenance,**data},context={_DERIVE_PROBLEM_DIGEST:True})
 
 from .methods import quadrature, approximation, differentiation, roots
 

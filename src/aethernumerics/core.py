@@ -5,7 +5,7 @@ import json
 import math
 import time
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, StrictBool, BeforeValidator, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, StrictBool, BeforeValidator, WrapValidator, ValidationInfo, field_validator, model_validator
 
 class FrozenDict(dict):
     def _immutable(self,*args,**kwargs):raise TypeError("immutable scientific record")
@@ -19,8 +19,11 @@ class FrozenList(list):
 
 def freeze(v):
     if isinstance(v,dict):return FrozenDict({k:freeze(x) for k,x in v.items()})
-    if isinstance(v,list):return FrozenList(freeze(x) for x in v)
-    if isinstance(v,tuple):return tuple(freeze(x) for x in v)
+    if isinstance(v,(list,tuple)):
+        # A flat vector of exact immutable floats needs no per-element recursion.
+        if len(v)>=64 and all(type(x) is float for x in v):
+            return FrozenList(v) if isinstance(v,list) else v
+        return FrozenList(freeze(x) for x in v) if isinstance(v,list) else tuple(freeze(x) for x in v)
     return v
 
 class Contract(BaseModel):
@@ -41,7 +44,13 @@ def number(v):
 Real = Annotated[float, BeforeValidator(number)]
 Count = Annotated[StrictInt, Field(ge=1, le=10_000_000)]
 Slug = Annotated[StrictStr, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$")]
-Vector = Annotated[tuple[Real, ...], Field(min_length=1,max_length=100_000)]
+def _vector_fast(v,handler):
+    # Preserve the scalar contract. Mixed input follows the existing validator.
+    if type(v) in (list,tuple) and 64<=len(v)<=100_000 and all(type(x) is float and math.isfinite(x) for x in v):
+        return tuple(v)
+    return handler(v)
+
+Vector = Annotated[tuple[Real, ...], Field(min_length=1,max_length=100_000),WrapValidator(_vector_fast)]
 Matrix = Annotated[tuple[Vector, ...], Field(min_length=1,max_length=2048)]
 
 class Budget(Contract):
@@ -234,7 +243,7 @@ class Problem(Contract):
     def check_kind(self):
         if type(self.inputs) is not INPUTS[self.kind]:
             raise ValueError("input kind mismatch")
-        canonical(self.model_dump(mode="json",by_alias=True))
+        check_json(self.model_dump(mode="json",by_alias=True))
         return self
     def presentation_digest(self):
         return hashlib.sha256(canonical({"id":self.id,"revision":self.revision,"title":self.title,"render":self.render})).hexdigest()
@@ -244,6 +253,39 @@ class Problem(Contract):
 
 def canonical(data):
     return json.dumps(data,sort_keys=True,separators=(",",":"),allow_nan=False,ensure_ascii=False).encode("utf-8")
+
+def check_json(data):
+    """Check finite JSON without formatting every binary64 value into text.
+
+    The canonical byte representation is unchanged at actual hash/export
+    boundaries. Exotic values use the original encoder as a compatibility
+    fallback; this is not a coercion or a permissive alternate JSON codec.
+    """
+    t=type(data)
+    if data is None or t is bool:return
+    if t is float:
+        if not math.isfinite(data):raise ValueError("nonfinite JSON number")
+        return
+    if t is int:
+        if data.bit_length()>1024:canonical(data)
+        return
+    if t is str:
+        data.encode("utf-8");return
+    if isinstance(data,dict):
+        if not all(type(k) is str for k in data):
+            canonical(data);return
+        for k,v in data.items():
+            k.encode("utf-8");check_json(v)
+        return
+    if isinstance(data,(list,tuple)):
+        if len(data)>=64 and all(type(x) is float for x in data):
+            if not all(map(math.isfinite,data)):raise ValueError("nonfinite JSON number")
+            return
+        for v in data:check_json(v)
+        return
+    canonical(data)
+
+_DERIVE_PROBLEM_DIGEST=object()
 
 class Result(Contract):
     schema_: Literal["numerics.result/v1"] = Field("numerics.result/v1",alias="schema")
@@ -262,12 +304,17 @@ class Result(Contract):
     warnings: tuple[str,...] = ()
     limitations: tuple[str,...] = ()
     @model_validator(mode="after")
-    def validate_result(self):
+    def validate_result(self,info:ValidationInfo):
         if self.termination not in ("completed","converged") and self.acceptance not in ("rejected","candidate_only","not_applicable"):
             raise ValueError("unsuccessful termination cannot claim accepted evidence")
-        if "scientific_problem" in self.provenance and hashlib.sha256(canonical(self.provenance["scientific_problem"])).hexdigest()!=self.problem_digest:
-            raise ValueError("scientific problem provenance does not match digest")
-        canonical(self.model_dump(mode="json",by_alias=True))
+        if "scientific_problem" in self.provenance:
+            actual=hashlib.sha256(canonical(self.provenance["scientific_problem"])).hexdigest()
+            if isinstance(info.context,dict) and info.context.get(_DERIVE_PROBLEM_DIGEST) is True and self.problem_digest=="":
+                # The SDK requests derivation, never bypasses the hash check.
+                object.__setattr__(self,"problem_digest",actual)
+            elif actual!=self.problem_digest:
+                raise ValueError("scientific problem provenance does not match digest")
+        check_json(self.model_dump(mode="json",by_alias=True))
         return self
     def scientific_digest(self):
         data=self.model_dump(mode="json",by_alias=True,exclude={"resources","run_id","started_utc","finished_utc"})
