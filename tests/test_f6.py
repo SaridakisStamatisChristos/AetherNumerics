@@ -84,3 +84,14 @@ def test_prepared_strided_endian_and_budget():
     a=prepare_arrays(q)
     assert a.array("nodes").tolist()==x.tolist()
     assert solve(a).termination=="budget_exhausted"
+
+def test_prepared_identity_diagnostic():
+    from aethernumerics import prepare_arrays
+    q=problem([0.,.5,1.],[1.,2.,3.])
+    a=solve(q);b=solve(prepare_arrays(q))
+    A=a.model_dump(mode="json",by_alias=True,exclude={"resources","run_id","started_utc","finished_utc"})
+    B=b.model_dump(mode="json",by_alias=True,exclude={"resources","run_id","started_utc","finished_utc"})
+    A["provenance"].pop("presentation_digest",None);B["provenance"].pop("presentation_digest",None)
+    assert A==B
+    assert canonical(A)==canonical(B)
+    assert a.scientific_digest()==b.scientific_digest()
