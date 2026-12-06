@@ -95,3 +95,14 @@ def test_prepared_identity_diagnostic():
     assert A==B
     assert canonical(A)==canonical(B)
     assert a.scientific_digest()==b.scientific_digest()
+
+@pytest.mark.parametrize("explicit",[None,30,30.0,12.5])
+def test_prepared_preserves_default_and_explicit_numeric_encoding(explicit):
+    from aethernumerics import prepare_arrays
+    q=problem([0.,.5,1.],[1.,2.,3.])
+    if explicit is not None:q["budget"]["wall_seconds"]=explicit
+    for p in (q,validate(q)):
+        a=solve(p);b=solve(prepare_arrays(p))
+        assert a.problem_digest==b.problem_digest
+        assert canonical(a.provenance["scientific_problem"])==canonical(b.provenance["scientific_problem"])
+        assert a.scientific_digest()==b.scientific_digest()

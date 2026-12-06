@@ -38,7 +38,7 @@ class PreparedArrayProblem:
                 raw["inputs"][key]=a.tolist()
         p=validate(raw)
         vectors=tuple((key,np.asarray(getattr(p.inputs,key),dtype="<f8").tobytes(order="C")) for key in fields)
-        normalized=p.model_dump(mode="json",by_alias=True)
+        normalized=p.model_dump(mode="json",by_alias=True,exclude_unset=True)
         science=p.model_dump(mode="json",by_alias=True,exclude={"title","render","id","revision"})
         # The old JSON hash is computed once, not replaced with a different hash.
         digest=p.digest()
@@ -68,7 +68,7 @@ class PreparedArrayProblem:
         # The small metadata shell and binary snapshots were already validated
         # together. Reconstruct the legacy typed shape without reparsing values
         # through per-element validators. No mutable user objects are retained.
-        p=Problem.model_validate_json(self._metadata)
+        p=Problem.model_validate(json.loads(self._metadata))
         arrays={key:np.frombuffer(b,dtype="<f8") for key,b in self._vectors}
         values={key:tuple(a.tolist()) for key,a in arrays.items()}
         return p.model_copy(update={"inputs":p.inputs.model_copy(update=values)}),arrays
