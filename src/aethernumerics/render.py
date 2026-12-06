@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import tempfile
 from fractions import Fraction
+from typing import Literal,Annotated
+from pydantic import Field,StrictInt
 import numpy as np
 from .core import canonical,Result,Contract
 
@@ -16,6 +18,14 @@ class RenderSpec(Contract):
     height: int = 1080
     dpi: int = 120
     frame: int | None = None
+    view: str = "overview"
+
+class FramePlan(Contract):
+    frames: Annotated[StrictInt,Field(ge=1,le=1800)] = 450
+    fps: Annotated[StrictInt,Field(ge=1,le=60)] = 30
+    width: Annotated[StrictInt,Field(ge=320,le=3840)] = 1280
+    height: Annotated[StrictInt,Field(ge=240,le=2160)] = 720
+    theme: Literal["paper","dark"] = "paper"
 
 def _mpl():
     import matplotlib
@@ -32,6 +42,76 @@ def _complex(v):
     if isinstance(v,list):return [_complex(x) for x in v]
     return v
 
+def frame_sequence(result):
+    o=result.outputs
+    for field,kind in (("convergence_h","recorded_refinements"),("brackets","observed_brackets"),
+                       ("times","recorded_output_samples"),("magnitude","sampled_stability_rows"),
+                       ("queries","approximation_query_reveal"),("nodes","recorded_node_reveal"),
+                       ("evaluations","observed_evaluations"),("residual_history","observed_residuals"),
+                       ("history","observed_residuals")):
+        v=o.get(field)
+        if isinstance(v,(list,tuple)) and len(v)>=2:return kind,len(v)
+    raise ValueError("result has no supported recorded sequence")
+
+def _fixed_range(ax,x,y):
+    x=np.asarray(x,dtype=float);y=np.asarray(y,dtype=float)
+    x=x[np.isfinite(x)];y=y[np.isfinite(y)]
+    if x.size:
+        lo,hi=float(x.min()),float(x.max());pad=max((hi-lo)*.025,abs(lo)*1e-12,1e-15)
+        ax.set_xlim(lo-pad,hi+pad)
+    if y.size:
+        lo,hi=float(y.min()),float(y.max());pad=max((hi-lo)*.05,abs(lo)*1e-12,1e-15)
+        ax.set_ylim(lo-pad,hi+pad)
+
+def plot_series(result,view):
+    """Coordinates for the exported linked-data views, without new solver calls."""
+    o=result.outputs;d=result.diagnostics
+    def series(x,y,label,field):
+        return {"x":list(x),"y":list(y),"label":label,"field":field}
+    def indices(x):return list(range(len(x)))
+    if view=="samples" and "nodes" in o and "values" in o:
+        return [series(o["nodes"],o["values"],"recorded samples","values")]
+    if view=="approximation" and "queries" in o:
+        z=[series(o["queries"],o["approximation"],"approximation","approximation")]
+        if isinstance(o.get("reference_values"),(list,tuple)):z.append(series(o["queries"],o["reference_values"],"analytic reference","reference_values"))
+        return z
+    if view=="solution" and "nodes" in o and "solution" in o and "states" not in o:
+        z=[series(o["nodes"],o["solution"],"solution","solution")]
+        if isinstance(o.get("reference_values"),(list,tuple)):z.append(series(o["nodes"],o["reference_values"],"analytic reference","reference_values"))
+        return z
+    if view in ("trajectory","phase") and "times" in o and "states" in o and "nodes" not in o:
+        v=np.asarray(o["states"])
+        if v.ndim!=2 or not v.size:raise ValueError("empty trajectory")
+        if view=="phase":
+            if v.shape[1]<2:raise ValueError("phase plot requires two states")
+            return [series(v[:,0],v[:,1],"state 0 / state 1","states")]
+        z=[series(o["times"],v[:,j],"state "+str(j),"states") for j in range(v.shape[1])]
+        if "reference_values" in o:
+            ref=np.asarray(o["reference_values"])
+            if ref.shape==v.shape:z.extend(series(o["times"],ref[:,j],"reference "+str(j),"reference_values") for j in range(v.shape[1]))
+        return z
+    if view=="steps" and len(o.get("accepted_times",[]))>1:
+        t=o["accepted_times"];return [series(t[1:],np.abs(np.diff(t)),"actual accepted step sizes","accepted_times")]
+    if view=="energy" and "energy" in o:return [series(o["times"],o["energy"],"declared energy","energy")]
+    if view=="brackets" and o.get("brackets"):
+        b=np.asarray(o["brackets"]);return [series(indices(b),b[:,j],label,"brackets") for j,label in enumerate(("lower","upper","evaluated candidate"))]
+    if view=="evaluations" and o.get("evaluations"):
+        e=np.asarray(o["evaluations"]);return [series(e[:,0],e[:,1],"observed evaluations","evaluations")]
+    if view=="eigenvalues" and "eigenvalues" in o:
+        v=np.asarray(_complex(o["eigenvalues"]));return [series(v.real,v.imag,"complex eigenvalues","eigenvalues")]
+    if view=="spectrum":
+        v=o.get("s",d.get("singular_values"))
+        if v:return [series(indices(v),v,"singular values","s" if "s" in o else "singular_values")]
+    field={"error":"reference_error","absolute_error":"reference_error","residual":"residual",
+           "history":"history","residual_history":"residual_history"}.get(view)
+    if field and field in o:
+        v=np.asarray(_complex(o[field]))
+        if np.iscomplexobj(v):v=np.abs(v)
+        elif view=="absolute_error":v=np.abs(v)
+        v=v.ravel()
+        return [series(indices(v),v,"absolute reference error" if view=="absolute_error" else field,field)]
+    raise ValueError("unsupported view for this result")
+
 def figure(result,spec=None):
     spec=RenderSpec.model_validate(spec or {})
     if not (320<=spec.width<=3840 and 240<=spec.height<=2160 and 72<=spec.dpi<=200):raise ValueError("invalid render dimensions")
@@ -46,18 +126,49 @@ def figure(result,spec=None):
     ax.grid(alpha=.15)
     ax.set_title(r.method.replace("-"," ").title()+" · "+r.termination+" / "+r.acceptance,color=fg)
     ref=o.get("reference_values")
-    if "magnitude" in o:
+    if spec.frame is not None:
+        kind,count=frame_sequence(r)
+        if not 0<=spec.frame<count:raise ValueError("frame outside recorded sequence")
+    if spec.view not in ("overview","heat"):
+        data=plot_series(r,spec.view)
+        for k,item in enumerate(data):
+            x=np.asarray(item["x"],dtype=float);y=np.asarray(item["y"],dtype=float)
+            ax.plot(x,y,marker="." if spec.view in ("eigenvalues","evaluations") else None,
+                    linestyle="none" if spec.view in ("eigenvalues","evaluations") else "-",label=item["label"])
+        if spec.view in ("eigenvalues",):ax.set_xlabel("Re(lambda)");ax.set_ylabel("Im(lambda)")
+        elif spec.view in ("samples","approximation","solution","evaluations"):
+            ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"solution" if spec.view=="solution" else "f"))
+        elif spec.view in ("trajectory","steps","energy"):
+            ax.set_xlabel(_label(r,"t"));ax.set_ylabel("state / step / invariant (see unit metadata)")
+        elif spec.view=="phase":ax.set_xlabel("state 0");ax.set_ylabel("state 1")
+        else:ax.set_xlabel("recorded index");ax.set_ylabel(spec.view.replace("_"," "))
+    elif "convergence_h" in o:
+        x=np.asarray(o["convergence_h"],dtype=float);e=np.asarray(o["convergence_error"],dtype=float)
+        ok=np.isfinite(e)&(e>0)&(x>0);i=len(x) if spec.frame is None else spec.frame+1
+        y=np.where(ok,e,np.nan)
+        ax.loglog(x[:i],y[:i],".-",color=accent,label="observed error")
+        if np.any(ok):
+            ax.set_xlim(x[ok].min()*.8,x[ok].max()*1.25)
+            lo,hi=y[ok].min(),y[ok].max();ax.set_ylim(lo*.8,hi*1.25)
+        ax.set_xlabel("declared refinement scale h");ax.set_ylabel("declared error norm")
+        ax.set_title(f"Recorded refinement · slope {d.get('slope')} · {int(np.count_nonzero(~ok))} invalid/nonpositive excluded",color=fg)
+    elif "magnitude" in o:
         z=np.asarray(o["magnitude"],dtype=float)
-        im=ax.pcolormesh(o["real"],o["imag"],np.ma.masked_invalid(z),shading="auto",cmap="viridis")
-        ax.contour(o["real"],o["imag"],z,levels=[1],colors=["white"])
+        finite_z=z[np.isfinite(z)]
+        vmax=max(float(finite_z.max()),1.) if finite_z.size else 1.
+        shown=z.copy()
+        if spec.frame is not None:shown[spec.frame+1:,:]=np.nan
+        im=ax.pcolormesh(o["real"],o["imag"],np.ma.masked_invalid(shown),shading="auto",cmap="viridis",vmin=0,vmax=vmax)
+        if spec.frame is None:ax.contour(o["real"],o["imag"],z,levels=[1],colors=["white"])
+        else:ax.set_title("Recorded stability grid rows revealed; not solver iterations",color=fg)
         fig.colorbar(im,ax=ax,label="|R(z)|");ax.set_xlabel("Re(z)");ax.set_ylabel("Im(z)")
     elif "nodes" in o and "states" in o:
         z=np.asarray(o["states"]);t=np.asarray(o["times"]);x=np.asarray(o["nodes"])
-        if spec.frame is None:
+        if spec.frame is None and spec.view!="heat":
             im=ax.pcolormesh(x,t,z,shading="auto",cmap="coolwarm",vmin=-max(np.max(abs(z)),1e-300),vmax=max(np.max(abs(z)),1e-300));fig.colorbar(im,ax=ax,label=_label(r,"solution"))
             ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"t"))
         else:
-            i=min(spec.frame,len(t)-1);ax.plot(x,z[i],color=accent,label="numerical")
+            i=len(t)-1 if spec.frame is None else spec.frame;ax.plot(x,z[i],color=accent,label="numerical")
             if ref is not None:ax.plot(x,ref[i],"--",label="reference")
             lo,hi=float(z.min()),float(z.max());pad=max((hi-lo)*.05,1e-12);ax.set_ylim(lo-pad,hi+pad)
             ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"solution"));ax.set_title(f"Recorded time {t[i]:.6g}",color=fg)
@@ -77,9 +188,11 @@ def figure(result,spec=None):
         ax.plot(k,b[:i,2],".-",color=accent,label="evaluated midpoint")
         ax.set_xlabel("observed bisection iteration");ax.set_ylabel(_label(r,"x"));ax.set_xlim(0,max(len(b)-1,1));ax.set_ylim(b[:,0].min(),b[:,1].max())
     elif "queries" in o:
-        ax.plot(o["queries"],o["approximation"],color=accent,label="approximation")
+        i=len(o["queries"]) if spec.frame is None else spec.frame+1
+        ax.plot(o["queries"][:i],o["approximation"][:i],color=accent,label="approximation")
         ax.scatter(o["nodes"],o["values"],s=18,label="samples")
         if ref is not None:ax.plot(o["queries"],ref,"--",label="reference")
+        _fixed_range(ax,o["queries"],list(o["approximation"])+list(o["values"])+(list(ref) if ref is not None else []))
         ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"f"))
     elif "matrix" in o:
         A=np.asarray(_complex(o["matrix"]));Z=abs(A) if np.iscomplexobj(A) else A
@@ -87,8 +200,10 @@ def figure(result,spec=None):
         ax.set_xlabel("column");ax.set_ylabel("row")
         if d.get("condition_2") is not None:ax.set_title(f"{r.method} · condition₂={d['condition_2']:.3g} · rank={d['rank']}",color=fg)
     elif "nodes" in o and "solution" in o:
-        ax.plot(o["nodes"],o["solution"],color=accent,label="numerical")
+        i=len(o["nodes"]) if spec.frame is None else spec.frame+1
+        ax.plot(o["nodes"][:i],o["solution"][:i],color=accent,label="numerical")
         if ref is not None:ax.plot(o["nodes"],ref,"--",label="reference")
+        _fixed_range(ax,o["nodes"],list(o["solution"])+(list(ref) if ref is not None else []))
         ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"solution"))
     elif "nodes" in o and "values" in o:
         x=np.asarray(o["nodes"]);y=np.asarray(o["values"]);i=len(x) if spec.frame is None else min(spec.frame+1,len(x))
@@ -96,17 +211,21 @@ def figure(result,spec=None):
         else:
             ax.plot(x[:i],y[:i],".-",color=accent,label="sampled values")
             if r.method=="trapezoid":ax.fill_between(x[:i],y[:i],0,alpha=.25,color=accent)
-        if len(x)>1:ax.set_xlim(x.min(),x.max())
+        if len(x)>1:_fixed_range(ax,x,np.r_[y,0.] if r.method=="trapezoid" else y)
         ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"f"))
     elif "residual_history" in o or "history" in o:
         hist=np.asarray(o.get("residual_history",o.get("history",[])),dtype=float)
         if hist.size:
-            valid=hist>0;ax.semilogy(np.arange(len(hist))[valid],hist[valid],color=accent,label="observed residual")
+            valid=hist>0;i=len(hist) if spec.frame is None else spec.frame+1
+            ax.semilogy(np.arange(len(hist))[:i],np.where(valid,hist,np.nan)[:i],color=accent,label="observed residual")
+            ax.set_xlim(0,max(1,len(hist)-1))
+            if np.any(valid):ax.set_ylim(hist[valid].min()*.8,hist[valid].max()*1.25)
             ax.set_title(f"{r.method} · {np.count_nonzero(~valid)} nonpositive values omitted from log axis",color=fg)
         else:ax.plot(np.asarray(o.get("solution",[])),label="solution")
         ax.set_xlabel("observation index")
     elif "evaluations" in o:
-        points=np.asarray(o["evaluations"]);ax.scatter(points[:,0],points[:,1],color=accent,label="observed evaluations")
+        points=np.asarray(o["evaluations"]);i=len(points) if spec.frame is None else spec.frame+1
+        ax.scatter(points[:i,0],points[:i,1],color=accent,label="observed evaluations");_fixed_range(ax,points[:,0],points[:,1])
         ax.axhline(0,color=fg,alpha=.5);ax.set_xlabel(_label(r,"x"));ax.set_ylabel(_label(r,"f"))
     else:
         ax.axis("off");ax.text(.5,.55,r.termination,ha="center",va="center",fontsize=24,color=fg,transform=ax.transAxes)
@@ -132,23 +251,24 @@ def render(result,spec,out):
         tmp.unlink(missing_ok=True);fig.clear()
     return out
 
-def animate(result,out,*,frames=450,fps=30,width=1280,height=720,cancel=None):
-    if type(frames) is not int or not 1<=frames<=1800 or type(fps) is not int or not 1<=fps<=60:raise ValueError("invalid timeline")
-    r=Result.model_validate(result);o=r.outputs
-    count=len(o.get("brackets") or o.get("times") or o.get("nodes") or [])
-    if count<2:raise ValueError("result has no supported recorded sequence")
+def animate(result,out,*,frames=450,fps=30,width=1280,height=720,theme="paper",cancel=None,progress=None):
+    plan=FramePlan(frames=frames,fps=fps,width=width,height=height,theme=theme)
+    r=Result.model_validate(result);kind,count=frame_sequence(r)
     out=Path(out)
     if out.exists():raise FileExistsError(out)
     out.parent.mkdir(parents=True,exist_ok=True)
-    stage=Path(tempfile.mkdtemp(prefix=".frames-",dir=out.parent));records=[]
+    stage=Path(tempfile.mkdtemp(prefix=".frames-",dir=out.parent));records=[];previous_source=None;previous_file=None
     try:
         for i in range(frames):
             if cancel and cancel():raise InterruptedError("animation cancelled")
             source=(i*(count-1))//max(frames-1,1);name=f"frame-{i:06}.png"
-            render(r,{"width":width,"height":height,"frame":source},stage/name)
+            if source==previous_source:shutil.copyfile(previous_file,stage/name)
+            else:render(r,{"width":width,"height":height,"frame":source,"theme":theme},stage/name)
+            previous_source=source;previous_file=stage/name
             records.append({"index":i,"source_index":source,"file":name,"sha256":hashlib.sha256((stage/name).read_bytes()).hexdigest()})
+            if progress:progress({"completed":i+1,"total":frames})
         manifest={"schema":"numerics.frames/v1","result_digest":r.scientific_digest(),"problem_digest":r.problem_digest,"fps":fps,"frames":frames,"duration":str(Fraction(frames,fps)),
-                  "width":width,"height":height,"interpolation":"none; recorded samples held","records":records}
+                  "width":width,"height":height,"theme":theme,"source_kind":kind,"source_count":count,"interpolation":"none; recorded samples held","records":records}
         (stage/"manifest.json").write_bytes(canonical(manifest))
         if out.exists():raise FileExistsError(out)
         stage.rename(out)
@@ -156,12 +276,41 @@ def animate(result,out,*,frames=450,fps=30,width=1280,height=720,cancel=None):
         if stage.exists():shutil.rmtree(stage)
     return out
 
+def verify_frames(root,result=None):
+    root=Path(root)
+    if root.is_symlink():raise ValueError("symlink frame directory")
+    mf=root/"manifest.json"
+    if mf.is_symlink() or mf.stat().st_size>2*1024*1024:raise ValueError("invalid frame manifest")
+    m=json.loads(mf.read_bytes())
+    if m.get("schema")!="numerics.frames/v1":raise ValueError("unsupported frame manifest")
+    p=FramePlan.model_validate({k:m[k] for k in ("frames","fps","width","height","theme")})
+    n=p.frames;count=m["source_count"]
+    if type(count) is not int or count<2 or len(m["records"])!=n or m["duration"]!=str(Fraction(n,p.fps)):
+        raise ValueError("frame timeline mismatch")
+    if result is not None:
+        r=Result.model_validate(result);kind,expected=frame_sequence(r)
+        if m["result_digest"]!=r.scientific_digest() or m["problem_digest"]!=r.problem_digest or count!=expected or m["source_kind"]!=kind:
+            raise ValueError("frame scientific source mismatch")
+    from PIL import Image
+    names={"manifest.json"}
+    for i,rec in enumerate(m["records"]):
+        name=f"frame-{i:06}.png";names.add(name);f=root/name
+        expected=i*(count-1)//max(n-1,1)
+        if rec["index"]!=i or rec["source_index"]!=expected or rec["file"]!=name or f.is_symlink() or f.stat().st_size>32*1024*1024:
+            raise ValueError("invalid frame record")
+        if hashlib.sha256(f.read_bytes()).hexdigest()!=rec["sha256"]:raise ValueError("frame integrity failure")
+        with Image.open(f) as im:
+            if im.format!="PNG" or im.size!=(p.width,p.height):raise ValueError("frame image format or dimensions mismatch")
+            im.verify()
+    if {x.name for x in root.iterdir()}!=names:raise ValueError("unexpected frame directory members")
+    return m
+
 def video(frames,out):
     ffmpeg=shutil.which("ffmpeg");ffprobe=shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:raise RuntimeError("FFmpeg/ffprobe unavailable; PNG frames remain usable")
     root=Path(frames).resolve();out=Path(out).resolve()
     if out.suffix.lower()!=".mp4" or out.exists():raise ValueError("new MP4 destination required")
-    m=json.loads((root/"manifest.json").read_bytes());n=m["frames"]
+    m=verify_frames(root);n=m["frames"]
     if m["schema"]!="numerics.frames/v1" or type(n) is not int or not 1<=n<=1800 or len(m["records"])!=n:raise ValueError("invalid frame manifest")
     fps=m["fps"]
     if type(fps) is not int or not 1<=fps<=60 or any(m[k]%2 for k in ("width","height")):raise ValueError("invalid video profile")

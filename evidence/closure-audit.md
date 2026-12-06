@@ -9,3 +9,5 @@ Batch 2 (A5/B3–B5/C1–C4/D1–D5): run/presentation identity, live adaptive s
 
 
 Batch 1 run 47622243760 passed. Batch 2 run 47622516390 had one invalid fixture regime (see failures). Batch 3 repairs that regime and implements analytic gallery variant generators, browser fixture controls, JSON opening, and tolerance sweep UI. Reference formulas track the generated fixture and are disabled if scientific inputs diverge.
+
+Batch 4 (E1/E2/E5): fixed scientific ranges, explicit supported plot views, deterministic animation sources, stability grid and convergence animation, checked frame manifests, landscape/portrait/contacts/ZIP/video publication and CLI. Tests compare stored array coordinates and first/last frame contents, plus cancellation and tamper detection.

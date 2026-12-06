@@ -40,6 +40,8 @@ def main(argv=None):
     exp=sub.add_parser("export");exp.add_argument("bundle");exp.add_argument("--format",choices=["csv","json","npz"],required=True);exp.add_argument("--out",required=True)
     exc=sub.add_parser("exchange");exc.add_argument("action",choices=["pack","verify"]);exc.add_argument("bundle");exc.add_argument("--out")
     serve=sub.add_parser("serve");serve.add_argument("--workspace",default="workspace");serve.add_argument("--port",type=int,default=8777)
+    pub=sub.add_parser("publish");pub.add_argument("bundle");pub.add_argument("--plan");pub.add_argument("--out",required=True);pub.add_argument("--study",action="store_true")
+    rs=sub.add_parser("render-study");rs.add_argument("study");rs.add_argument("--out",required=True)
     lab=sub.add_parser("lab");lab.add_argument("kind",choices=["runge","conditioning","derivative-floor","heat-temporal","heat-spatial"]);lab.add_argument("--out",required=True)
     sch=sub.add_parser("schema");sch.add_argument("kind",choices=["problem","result","experiment"]);sch.add_argument("--out")
     a=parser.parse_args(argv)
@@ -65,6 +67,14 @@ def main(argv=None):
             from .studio.app import create_app
             uvicorn.run(create_app(a.workspace,a.port),host="127.0.0.1",port=a.port,access_log=False)
             return 0
+        if a.command in ("publish","render-study"):
+            from .publishing import publish,study_result,verify_publication
+            if a.command=="render-study":
+                from .render import render
+                render(study_result(a.study),{},a.out);return 0
+            r=study_result(a.bundle) if a.study else load_bundle(a.bundle)
+            plan=json.loads(Path(a.plan).read_bytes()) if a.plan else None
+            output(verify_publication(publish(r,a.out,plan),r,plan));return 0
         if a.command=="lab":
             from .laboratories import runge_study,conditioning_study,derivative_study,heat_refinement
             r={"runge":runge_study,"conditioning":conditioning_study,"derivative-floor":derivative_study,"heat-temporal":lambda:heat_refinement("temporal"),"heat-spatial":lambda:heat_refinement("spatial")}[a.kind]()
@@ -93,7 +103,7 @@ def main(argv=None):
                 if Path(a.out).suffix.lower()!="."+a.format:raise ValueError("extension must match format")
                 render(r,{"theme":a.theme},a.out);return 0
             options=json.loads(Path(a.plan).read_bytes()) if a.plan else {}
-            if set(options)-{"frames","fps","width","height"}:raise ValueError("unknown timeline option")
+            if set(options)-{"frames","fps","width","height","theme"}:raise ValueError("unknown timeline option")
             animate(r,a.out,**options);return 0
         p=validate(problem(a.project))
         if a.command=="validate":output({"valid":True,"digest":p.digest()});return 0

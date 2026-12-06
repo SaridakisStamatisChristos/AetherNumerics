@@ -1,0 +1,5 @@
+# Scientific publishing
+
+The frame plan records integer frame count, fps, dimensions and theme; source identities are the stored scientific result digest and explicit sequence kind. The renderer holds repeated observations, never invents solver iterations. Stability animations reveal sampled rows; convergence animations reveal actual study children; quadrature reveals observed evaluations; trajectories use the stored output sampling grid (accepted steps are separately available); heat reveals recorded time slices.
+
+`aethernumerics publish results/root --plan publication.json --out publication` produces landscape/portrait PNG, SVG, a contact sheet, timeline.json and a verified PNG frame ZIP. Optional video uses ffmpeg/ffprobe. Example plan: `{"timeline":{"frames":450,"fps":30,"width":1280,"height":720},"encode_video":true}`. For convergence use `aethernumerics publish results/study --study --out publication` or `aethernumerics render-study results/study --out convergence.svg`. The latter first checks all child manifests. No rendered image or film supplies new scientific evidence.
