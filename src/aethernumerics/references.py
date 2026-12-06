@@ -25,14 +25,18 @@ def attach_reference(p,data):
     id=IDS.get(ref)
     if not id:
         diag["reference_status"]="unsupported reference";return data
-    original=template(id);q=p.inputs.model_dump(mode="json");q0=original.inputs.model_dump(mode="json")
+    try:original=template(id,**p.reference.variant)
+    except ValueError:
+        diag["reference_status"]="invalid fixture variant";return data
+    variant=p.reference.variant;q=p.inputs.model_dump(mode="json");q0=original.inputs.model_dump(mode="json")
     if p.kind!=original.kind or any(q.get(k)!=v for k,v in q0.items() if k not in EDITABLE.get(id,set())):
         diag["reference_status"]="edited mathematical problem; original reference not applied";return data
     try:
         if id in ("Q01","Q02","Q03","Q04"):
             a,b=q["bounds"]
-            F={"Q01":lambda x:x**3/3,"Q02":math.exp,"Q03":lambda x:-math.cos(x),"Q04":lambda x:x**7/7}[id]
-            value=out["value"];expected=F(b)-F(a);formula={"Q01":"(b³-a³)/3","Q02":"exp(b)-exp(a)","Q03":"cos(a)-cos(b)","Q04":"(b⁷-a⁷)/7"}[id]
+            degree=variant.get("degree",6)
+            F={"Q01":lambda x:x**3/3,"Q02":math.exp,"Q03":lambda x:-math.cos(x),"Q04":lambda x:x**(degree+1)/(degree+1)}[id]
+            value=out["value"];expected=F(b)-F(a);formula={"Q01":"(b³-a³)/3","Q02":"exp(b)-exp(a)","Q03":"cos(a)-cos(b)","Q04":f"(b^{degree+1}-a^{degree+1})/{degree+1}"}[id]
         elif id in ("P01","P03"):
             x=np.asarray(out["queries"]);value=out["approximation"];expected=1/(1+25*x*x) if id=="P01" else np.exp(x);formula="Runge function" if id=="P01" else "exp(x)"
         elif id=="P04":
@@ -44,16 +48,21 @@ def attach_reference(p,data):
             value=np.asarray(out["root"]);expected=np.full(2,math.copysign(math.sqrt(.5),value[0]));formula="selected circle-line intersection"
         elif id in ("L01","L02","L03","L04"):
             value=out["solution"]
-            expected={"L01":[1/11,7/11],"L02":[1.]*10,"L03":[1,1],"L04":(np.pi**2/(4*256*math.sin(math.pi/32)**2)*np.sin(math.pi*np.arange(1,16)/16)).tolist()}[id]
+            n=q["shape"][0] if id=="L04" else len(q.get("matrix",[]))
+            delta=variant.get("perturbation",0.)
+            if id=="L04":
+                h=1/(n+1);expected=(np.pi**2/(4/h**2*math.sin(math.pi*h/2)**2)*np.sin(math.pi*np.arange(1,n+1)*h)).tolist()
+            else:expected={"L01":[(1+3*delta)/11,(7-delta)/11],"L02":[1.]*n,"L03":[1,1]}[id]
             formula="manufactured algebraic solution"
         elif id.startswith("O"):
             x=np.asarray(out["times"])-q["t_span"][0];value=out["states"]
             if id=="O01":expected=np.exp(-x)[:,None];formula="exp(-t)"
             elif id=="O02":
-                expected=np.column_stack([np.cos(x),-np.sin(x)]);formula="cos(t), -sin(t)"
-                energy=.5*np.sum(np.asarray(value)**2,axis=1);out["energy"]=energy.tolist();diag["energy_drift_inf"]=float(np.max(abs(energy-.5)))
+                omega=variant.get("omega",1.)
+                expected=np.column_stack([np.cos(omega*x),-omega*np.sin(omega*x)]);formula="cos(omega*t), -omega*sin(omega*t)"
+                energy=.5*(omega**2*np.asarray(value)[:,0]**2+np.asarray(value)[:,1]**2);out["energy"]=energy.tolist();diag["energy_drift_inf"]=float(np.max(abs(energy-.5*omega**2)))
             elif id=="O03":expected=x[:,None];formula="y=t-t0"
-            else:expected=np.exp(-np.outer(x,[1,100]));formula="two independent exponential modes"
+            else:expected=np.exp(-np.outer(x,[1,variant.get("rate",100.)]));formula="two independent exponential modes"
         elif id=="D01":
             x=np.asarray(out["nodes"]);t=np.asarray(out["times"]);value=out["states"]
             expected=np.exp(-q["diffusivity"]*math.pi**2*t[:,None])*np.sin(math.pi*x[None,:]);formula="exp(-alpha*pi²*t) sin(pi*x)"

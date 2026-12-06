@@ -12,7 +12,7 @@ from fastapi import FastAPI,HTTPException,Request
 from fastapi.responses import HTMLResponse,JSONResponse,FileResponse,Response
 from ..core import Problem,canonical
 from ..sdk import capabilities,validate
-from ..gallery import gallery
+from ..gallery import gallery,template,VARIANTS
 from ..storage import load_bundle
 from ..experiments import ExperimentPlan
 from .jobs import Jobs
@@ -106,6 +106,12 @@ def create_app(workspace,port=8777,token=None):
     def caps():return capabilities()
     @app.get("/api/v1/gallery")
     def examples():return [p.model_dump(mode="json",by_alias=True) for p in gallery()]
+    @app.get("/api/v1/gallery/variants")
+    def variants():return VARIANTS
+    @app.post("/api/v1/gallery/{ident}/variant")
+    def variant(ident:str,raw:dict):
+        try:return template(ident,**raw).model_dump(mode="json",by_alias=True)
+        except (ValueError,TypeError) as exc:raise error(422,"invalid_variant",str(exc))
     @app.get("/api/v1/projects")
     def list_projects():
         return [load(p.stem).model_dump(mode="json",by_alias=True) for p in sorted(projects.glob("*.json")) if not p.is_symlink()]

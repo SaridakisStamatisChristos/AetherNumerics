@@ -6,3 +6,6 @@ Native run 47619638775: all four clean-wheel jobs, Windows browser/publishing an
 Batch 1 (A2–A5/B1–B2): explicit external array import and trusted callable boundary, provenance, method descriptors, adaptive failure traces and Gauss weights. Scoped verification required. All hard requirements remain open until evidence is reconciled.
 
 Batch 2 (A5/B3–B5/C1–C4/D1–D5): run/presentation identity, live adaptive step enforcement, variable scaling, independent minimum-norm checks, Runge/conditioning/derivative/heat laboratories, tolerance axes, semi-discrete reference arrays and coupled space/time refinement. New tests include independent analytic cases and failure traces. Scientific evidence requires scoped execution.
+
+
+Batch 1 run 47622243760 passed. Batch 2 run 47622516390 had one invalid fixture regime (see failures). Batch 3 repairs that regime and implements analytic gallery variant generators, browser fixture controls, JSON opening, and tolerance sweep UI. Reference formulas track the generated fixture and are disabled if scientific inputs diverge.

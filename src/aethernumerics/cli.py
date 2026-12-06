@@ -28,7 +28,7 @@ def main(argv=None):
     sub=parser.add_subparsers(dest="command",required=True)
     doctor=sub.add_parser("doctor");doctor.add_argument("--json",action="store_true");doctor.add_argument("--require",choices=["video","studio"])
     gal=sub.add_parser("gallery");gal.add_argument("action",choices=["list"])
-    new=sub.add_parser("new");new.add_argument("--template",required=True);new.add_argument("--out",required=True)
+    new=sub.add_parser("new");new.add_argument("--template",required=True);new.add_argument("--out",required=True);new.add_argument("--variant",default="{}")
     for name in ("validate","solve"):
         cmd=sub.add_parser(name);cmd.add_argument("project")
         if name=="solve":cmd.add_argument("--out",required=True)
@@ -51,7 +51,7 @@ def main(argv=None):
         if a.command=="gallery":
             output([{"id":p.id,"title":p.title,"kind":p.kind,"method":p.method.id} for p in gallery()]);return 0
         if a.command=="new":
-            write_new(a.out,canonical(template(a.template).model_dump(mode="json",by_alias=True)));return 0
+            write_new(a.out,canonical(template(a.template,**json.loads(a.variant)).model_dump(mode="json",by_alias=True)));return 0
         if a.command=="schema":
             from .schemas import schema_for
             data=schema_for(a.kind)

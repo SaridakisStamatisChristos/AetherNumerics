@@ -1,6 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const token=document.querySelector('meta[name="numerics-token"]').content;
+let variantRules={},variantValues={};
 let problem=null, result=null, resultId=null, job=null, capabilities=[], examples=[], saved=false, theme="paper", undo=[],redo=[], plotUrl=null, generation=0, views={}, currentView="overview", page=0, selected=null, zoom=null, plotState=null, timer=null, study=null;
 const clone=x=>JSON.parse(JSON.stringify(x));
 async function api(path,method="GET",body=null){
@@ -23,10 +24,27 @@ function fieldEditor(root,obj,key,label){const val=obj[key],wrap=document.create
   else{el=document.createElement("textarea");el.rows=Array.isArray(val)&&val.length>20?4:3;el.value=JSON.stringify(val);}
   el.addEventListener("change",()=>{try{let next;if(typeof val==="number"){if(el.value.trim()==="")throw Error("Number required");next=Number(el.value);if(!Number.isFinite(next))throw Error("Finite number required");}else if(typeof val==="boolean")next=el.value==="true";else if(typeof val==="string")next=el.value;else next=JSON.parse(el.value);remember();obj[key]=next;changed();message();}catch(e){message(e.message);}});wrap.append(el);root.append(wrap);
 }
-function inspector(){if(!problem)return;$("method").replaceChildren();for(const m of capabilities.filter(m=>m.kind===problem.kind)){const op=document.createElement("option");op.value=m.id;op.textContent=m.id;$("method").append(op);}$("method").value=problem.method.id;$("inputs").replaceChildren();for(const k of Object.keys(problem.inputs))fieldEditor($("inputs"),problem.inputs,k,k.replaceAll("_"," "));$("controls").replaceChildren();for(const key of ["tolerances","budget"]){for(const k of Object.keys(problem[key]||{}))fieldEditor($("controls"),problem[key],k,key+" · "+k);}$("sweep-parameter").replaceChildren();for(const [k,v] of Object.entries(problem.inputs))if(typeof v==="number")$("sweep-parameter").append(new Option(k,k));changed();}
+function inspector(){if(!problem)return;variantInspector();$("method").replaceChildren();for(const m of capabilities.filter(m=>m.kind===problem.kind)){const op=document.createElement("option");op.value=m.id;op.textContent=m.id;$("method").append(op);}$("method").value=problem.method.id;$("inputs").replaceChildren();for(const k of Object.keys(problem.inputs))fieldEditor($("inputs"),problem.inputs,k,k.replaceAll("_"," "));$("controls").replaceChildren();for(const key of ["tolerances","budget"]){for(const k of Object.keys(problem[key]||{}))fieldEditor($("controls"),problem[key],k,key+" · "+k);}$("sweep-parameter").replaceChildren();for(const [k,v] of Object.entries(problem.inputs))if(typeof v==="number")$("sweep-parameter").append(new Option(k,k));for(const [k,v] of Object.entries(problem.tolerances||{}))if(typeof v==="number")$("sweep-parameter").append(new Option("tolerance · "+k,"tolerances."+k));changed();}
+function variantInspector(){
+ const rules=variantRules[problem.id];$("variant-panel").hidden=!rules;if(!rules)return;
+ const root=$("variant-fields");root.replaceChildren();variantValues={...problem.reference?.variant};
+ for(const [key,rule] of Object.entries(rules)){
+  const label=document.createElement("label");label.textContent=key;let el;
+  if(rule.choices){el=document.createElement("select");rule.choices.forEach(x=>el.append(new Option(x,x)));}
+  else{el=document.createElement("input");el.type="number";el.min=rule.min;el.max=rule.max;el.step=rule.type==="integer"?"1":"any";}
+  el.value=variantValues[key]??rule.default;variantValues[key]=rule.choices?el.value:Number(el.value);
+  el.onchange=()=>{variantValues[key]=rule.choices?el.value:Number(el.value);};label.append(el);root.append(label);
+ }
+}
+$("apply-variant").onclick=async()=>{if(job||!problem)return;try{
+ const next=await (await api("/gallery/"+encodeURIComponent(problem.id)+"/variant","POST",variantValues)).json();
+ remember();next.revision=problem.revision;problem=next;inspector();message("Analytic fixture regenerated; run to refresh numerical evidence.");
+}catch(e){message(e.message);}};
+$("open").onclick=()=>{if(!job)$("open-file").click();};
+$("open-file").onchange=async()=>{try{const f=$("open-file").files[0];if(!f)return;if(f.size>2*1024*1024)throw Error("Project exceeds size cap");const p=JSON.parse(await f.text());await api("/validate","POST",p);choose(p,false);}catch(e){message(e.message);}finally{$("open-file").value="";}};
 function list(root,items,isSaved){root.replaceChildren();for(const p of items){const b=document.createElement("button");b.textContent=p.id+" · "+(p.title||p.kind);b.addEventListener("click",()=>choose(p,isSaved));root.append(b);}}
 async function reloadProjects(){list($("projects"),await (await api("/projects")).json(),true);}
-async function init(){try{capabilities=(await (await api("/capabilities")).json()).methods;examples=await (await api("/gallery")).json();list($("gallery"),examples,false);await reloadProjects();choose(examples.find(p=>p.id==="Q01")||examples[0]);}catch(e){message(e.message);}}
+async function init(){try{capabilities=(await (await api("/capabilities")).json()).methods;examples=await (await api("/gallery")).json();variantRules=await (await api("/gallery/variants")).json();list($("gallery"),examples,false);await reloadProjects();choose(examples.find(p=>p.id==="Q01")||examples[0]);}catch(e){message(e.message);}}
 $("method").addEventListener("change",()=>{remember();problem.method.id=$("method").value;changed();});
 $("apply").onclick=()=>{try{const p=JSON.parse($("raw").value);remember();problem=p;inspector();message();}catch(e){message(e.message);}};
 $("undo").onclick=()=>{if(undo.length){redo.push(clone(problem));problem=undo.pop();inspector();}};

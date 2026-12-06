@@ -37,7 +37,7 @@ def conditioning_study(n=10,relative_perturbation=1e-10):
 
 def derivative_study(point=.3):
     p=template("P04").model_dump(mode="json",by_alias=True);p["inputs"]["point"]=point
-    levels=[10.**(-k) for k in range(1,17)]
+    levels=[10.**(-k) for k in range(1,19)]
     study=compare({"base":p,"parameter":"step","levels":levels,"reference":math.cos(point),"refinement":"level","slope_window":[0,3]})
     positive=[(i,r["error"]) for i,r in enumerate(study["rows"]) if r["error"] is not None and r["error"]>0]
     best=min(positive,key=lambda v:v[1]) if positive else None

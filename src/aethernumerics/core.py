@@ -204,6 +204,7 @@ class Method(Contract):
 class Reference(Contract):
     kind: Literal["builtin","analytic"]
     id: Slug
+    variant: dict[StrictStr,Real | StrictStr] = Field(default_factory=dict)
 
 class Problem(Contract):
     schema_: Literal["numerics.problem/v1"] = Field("numerics.problem/v1",alias="schema")
