@@ -89,7 +89,12 @@ def solve(problem,*,cancel=None,progress=None):
         data={**exc.partial,"termination":exc.status,"acceptance":"rejected","warnings":(str(exc),)}
     except (ValueError,ArithmeticError,np.linalg.LinAlgError) as exc:
         data={"termination":"failed","acceptance":"rejected","warnings":(str(exc),)}
-    if p.kind=="dense" and any(hasattr(v,"re") for row in p.inputs.matrix for v in row):provenance["dtype"]="complex128"
+    if p.kind=="dense":
+        def is_complex(v):return hasattr(v,"re") or isinstance(v,(tuple,list)) and any(is_complex(x) for x in v)
+        if is_complex(p.inputs.matrix) or is_complex(p.inputs.rhs):provenance["dtype"]="complex128"
+    descriptor=next(d for d in method_descriptors() if d["kind"]==p.kind and d["id"]==p.method.id)
+    provenance["backend"]=descriptor["backend"]
+    provenance["presentation_digest"]=p.presentation_digest()
     provenance["method_requested"]=p.method.id
     provenance["method_effective"]=data.get("diagnostics",{}).get("effective_algorithm",p.method.id)
     return Result(problem_digest=p.digest(),run_id=run_id,started_utc=started,finished_utc=datetime.now(timezone.utc).isoformat(),method=p.method.id,resources=c.report(),provenance=provenance,**data)

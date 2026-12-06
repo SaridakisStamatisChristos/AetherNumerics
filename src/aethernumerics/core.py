@@ -268,7 +268,9 @@ class Result(Contract):
         canonical(self.model_dump(mode="json",by_alias=True))
         return self
     def scientific_digest(self):
-        return hashlib.sha256(canonical(self.model_dump(mode="json",by_alias=True,exclude={"resources","run_id","started_utc","finished_utc"}))).hexdigest()
+        data=self.model_dump(mode="json",by_alias=True,exclude={"resources","run_id","started_utc","finished_utc"})
+        data["provenance"].pop("presentation_digest",None)
+        return hashlib.sha256(canonical(data)).hexdigest()
     def export(self,path):
         from .storage import export_bundle
         return export_bundle(self,path)

@@ -65,3 +65,23 @@ def test_event_render_uses_actual_event_coordinates(tmp_path):
     assert events[0]["x"]==r.outputs["events"][0]["times"]
     assert events[0]["y"]==[v[0] for v in r.outputs["events"][0]["states"]]
     render(r,{"width":640,"height":480,"view":"events"},tmp_path/"events.svg")
+
+def test_complex_rhs_provenance_and_presentation_identity():
+    from aethernumerics.core import Problem
+    p={"id":"complex-rhs","kind":"dense","method":{"id":"solve"},"inputs":{"matrix":[[2]],"rhs":[{"re":2,"im":4}]}}
+    a=solve(p);assert a.provenance["dtype"]=="complex128"
+    p["title"]="Display only";b=solve(p)
+    assert a.scientific_digest()==b.scientific_digest()
+    assert a.provenance["presentation_digest"]!=b.provenance["presentation_digest"]
+
+def test_neutral_fields_events_and_spectral_exchange():
+    from aethernumerics.exchange import derive
+    r=solve(template("D01"))
+    f=derive(r)["mathstudio-series.json"]["fields"][0]
+    assert f["values"]==r.outputs["states"] and f["time"]==r.outputs["times"]
+    assert f["shape"]==[len(r.outputs["times"]),len(r.outputs["nodes"])]
+    r=solve(template("S01"))
+    f=derive(r)["mathstudio-series.json"]["fields"][0]
+    assert f["validity"]==r.outputs["validity"] and f["values"]==r.outputs["magnitude"]
+    r=solve(template("R01"))
+    assert any(v["role"]=="observed function evaluations" for v in derive(r)["mathstudio-series.json"]["series"])

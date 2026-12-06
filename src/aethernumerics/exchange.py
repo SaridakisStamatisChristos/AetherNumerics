@@ -24,19 +24,37 @@ def derive(r):
     if "nodes" in o and "values" in o:add(o["nodes"],o["values"],"observed samples",units.get("x","unspecified"),units.get("f","unspecified"))
     if "queries" in o and "approximation" in o:add(o["queries"],o["approximation"],"approximation",units.get("x","unspecified"),units.get("f","unspecified"))
     if "nodes" in o and "solution" in o:add(o["nodes"],o["solution"],"field solution",units.get("x","unspecified"),units.get("solution","unspecified"))
-    if "times" in o and o.get("states") and "nodes" not in o:
-        for i in range(len(o["states"][0])):
-            add(o["times"],[row[i] for row in o["states"]],"state "+str(i),units.get("t","unspecified"),units.get("state "+str(i),"unspecified"))
+    times=o.get("times",o.get("accepted_times"));states=o.get("states",o.get("accepted_states"))
+    if times and states and "nodes" not in o:
+        for i in range(len(states[0])):
+            add(times,[row[i] for row in states],"state "+str(i),units.get("t","unspecified"),units.get("state "+str(i),"unspecified"))
+    if o.get("evaluations"):
+        add([row[0] for row in o["evaluations"]],[row[1] for row in o["evaluations"]],"observed function evaluations",units.get("x","unspecified"),units.get("f","unspecified"))
+    if o.get("eigenvalues"):
+        vals=o["eigenvalues"]
+        add([v["re"] if isinstance(v,dict) else v for v in vals],[v["im"] if isinstance(v,dict) else 0 for v in vals],"complex eigenvalues","real part","imaginary part")
+    fields=[]
+    if o.get("nodes") and states and times:
+        fields.append({"role":"recorded scalar field","x":o["nodes"],"time":times,"values":states,
+                       "association":"time-major nodal values","shape":[len(times),len(o["nodes"])],
+                       "x_units":units.get("x","unspecified"),"time_units":units.get("t","unspecified"),
+                       "value_units":units.get("solution","unspecified"),"validity":[[v is not None for v in row] for row in states]})
+    if "magnitude" in o:
+        fields.append({"role":"sampled stability magnitude","x":o["real"],"y":o["imag"],"values":o["magnitude"],
+                       "association":"row imaginary / column real","shape":[len(o["imag"]),len(o["real"])],
+                       "x_units":units.get("real","unspecified"),"y_units":units.get("imag","unspecified"),
+                       "value_units":units.get("magnitude","unspecified"),"validity":o["validity"]})
     if not series:
         for field in ("solution","history","residual_history","residual"):
             v=o.get(field)
             if isinstance(v,(list,tuple)):add(list(range(len(v))),v,field,"index",units.get(field,"unspecified"))
-    mathstudio={"schema":"aether.mathstudio.numeric-series/v1","result_digest":r.scientific_digest(),"series":series,
+    mathstudio={"schema":"aether.mathstudio.numeric-series/v1","result_digest":r.scientific_digest(),"series":series,"fields":fields,
                 "available_array_fields":list(meta.values()),"consumer_native":False,
                 "limitations":["Neutral sampled series; consumer-specific scene compatibility not asserted."]}
     scholar={"schema":"aether.scholar.numeric-evidence/v1","result_digest":r.scientific_digest(),"problem_digest":r.problem_digest,
              "termination":r.termination,"acceptance":r.acceptance,"method":r.method,"diagnostics":r.diagnostics,
              "trace":r.trace,"provenance":r.provenance,"warnings":r.warnings,"limitations":r.limitations,"source":"result.json",
+             "claim_scope":"Numerical observation and declared reference comparison; no mathematical certification",
              "consumer_native":False}
     return {"grid-table.json":grid,"mathstudio-series.json":mathstudio,"scholar-evidence.json":scholar}
 
